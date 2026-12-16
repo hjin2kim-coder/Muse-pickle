@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ACCEPTED,
+  CROP_ANCHORS,
+  CROP_ANCHOR_DEFAULT,
   CUSTOM_DEFAULT,
   CUSTOM_ID,
   CUSTOM_MAX,
@@ -12,10 +14,12 @@ import {
   clampDim,
   customPreset,
   formatBytes,
+  outputFileName,
   processImage,
   ratioLabel,
 } from './imageProcessor'
 import { LANGS, makeT } from './i18n'
+import { AdSlot, useGoogleAnalytics } from './monetization'
 
 const SHOP_URL = 'https://www.etsy.com/shop/PangyoPaperCo'
 
@@ -394,7 +398,17 @@ function CustomPresetCard({ t, active, width, height, onSelect, onApply }) {
   )
 }
 
-function FitControls({ t, mode, setMode, bgColor, setBgColor, padding, setPadding }) {
+function FitControls({
+  t,
+  mode,
+  setMode,
+  cropAnchor,
+  setCropAnchor,
+  bgColor,
+  setBgColor,
+  padding,
+  setPadding,
+}) {
   return (
     <div>
       <span className="section-label">{t('step3')}</span>
@@ -419,6 +433,35 @@ function FitControls({ t, mode, setMode, bgColor, setBgColor, padding, setPaddin
       <p className="mt-1.5 text-[11px] leading-relaxed text-ink-400">
         {mode === 'cover' ? t('coverHint') : t('containHint')}
       </p>
+
+      {mode === 'cover' ? (
+        <div className="mt-3 rounded-xl border border-ink-200 bg-ink-50/60 p-2 sm:p-2.5">
+          <span className="block text-[11px] font-semibold text-ink-500">{t('cropAnchor')}</span>
+          <div className="mt-1.5 grid grid-cols-3 gap-1.5" role="group" aria-label={t('cropAnchor')}>
+            {CROP_ANCHORS.map((a) => {
+              const active = cropAnchor === a
+              return (
+                <button
+                  key={a}
+                  type="button"
+                  onClick={() => setCropAnchor(a)}
+                  aria-pressed={active}
+                  data-testid={`crop-${a}`}
+                  className={`flex min-h-[2.5rem] flex-col items-center justify-center gap-1 rounded-lg border px-1 py-1.5 text-[10.5px] font-bold leading-tight transition ${
+                    active
+                      ? 'border-indigo-600 bg-white text-indigo-700 ring-1 ring-indigo-600'
+                      : 'border-ink-200 bg-white text-ink-500 hover:border-ink-300'
+                  }`}
+                >
+                  <CropGlyph anchor={a} active={active} />
+                  <span className="text-center">{t(`crop-${a}`)}</span>
+                </button>
+              )
+            })}
+          </div>
+          <p className="mt-1.5 text-[10.5px] leading-relaxed text-ink-400">{t('cropAnchorHint')}</p>
+        </div>
+      ) : null}
 
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block">
@@ -453,6 +496,36 @@ function FitControls({ t, mode, setMode, bgColor, setBgColor, padding, setPaddin
         </label>
       </div>
     </div>
+  )
+}
+
+function CropGlyph({ anchor, active }) {
+  // A little frame with the surviving band filled in, so the choice reads at a glance.
+  const bandY = anchor === 'start' ? 1 : anchor === 'end' ? 6 : 3.5
+  const bandX = anchor === 'start' ? 1 : anchor === 'end' ? 6 : 3.5
+  return (
+    <svg viewBox="0 0 14 14" className="h-3.5 w-3.5" aria-hidden="true">
+      <rect
+        x="0.7"
+        y="0.7"
+        width="12.6"
+        height="12.6"
+        rx="2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1"
+        opacity={active ? 0.9 : 0.45}
+      />
+      <rect
+        x={bandX}
+        y={bandY}
+        width="7"
+        height="7"
+        rx="1.5"
+        fill="currentColor"
+        opacity={active ? 1 : 0.5}
+      />
+    </svg>
   )
 }
 
@@ -545,7 +618,16 @@ function WatermarkControls({
   )
 }
 
-function OutputControls({ t, formatId, setFormatId, quality, setQuality }) {
+function OutputControls({
+  t,
+  formatId,
+  setFormatId,
+  quality,
+  setQuality,
+  prefix,
+  setPrefix,
+  nameExample,
+}) {
   const isPng = formatId === 'png'
   return (
     <div>
@@ -584,11 +666,39 @@ function OutputControls({ t, formatId, setFormatId, quality, setQuality }) {
         />
         <span className="mt-1 block text-[10px] text-ink-400">{t('qualityHint')}</span>
       </label>
+
+      <label className="mt-3 block">
+        <span className="mb-1 flex items-baseline justify-between gap-2">
+          <span className="text-[11px] font-semibold text-ink-500">{t('prefixLabel')}</span>
+          <span className="text-[10px] text-ink-400">{t('prefixOptional')}</span>
+        </span>
+        <input
+          type="text"
+          value={prefix}
+          maxLength={40}
+          onChange={(e) => setPrefix(e.target.value)}
+          placeholder={t('prefixPlaceholder')}
+          aria-label={t('prefixLabel')}
+          autoComplete="off"
+          spellCheck={false}
+          data-testid="prefix-input"
+          className="field"
+        />
+        <span className="mt-1 block break-all text-[10px] leading-relaxed text-ink-400">
+          {t('prefixHint')}
+        </span>
+        <span
+          className="mt-1 block break-all rounded-md bg-ink-50 px-1.5 py-1 font-mono text-[10px] text-indigo-700"
+          data-testid="prefix-example"
+        >
+          {nameExample}
+        </span>
+      </label>
     </div>
   )
 }
 
-function ResultCard({ t, item, result, badgeText }) {
+function ResultCard({ t, item, result, badgeText, outputName }) {
   const savedPct = result && item.srcSize > 0
     ? Math.round((1 - result.size / item.srcSize) * 100)
     : null
@@ -635,6 +745,16 @@ function ResultCard({ t, item, result, badgeText }) {
             {t('saved', { n: savedPct })}
           </p>
         ) : null}
+        <div className="rounded-lg border border-ink-100 bg-white px-2 py-1.5">
+          <p className="text-[10px] font-semibold text-ink-400">{t('outputName')}</p>
+          <p
+            className="mt-0.5 break-all font-mono text-[10.5px] leading-snug text-ink-700"
+            title={outputName}
+            data-testid="output-name"
+          >
+            {outputName}
+          </p>
+        </div>
         <button
           type="button"
           disabled={!result}
@@ -726,6 +846,7 @@ export default function App() {
   const [presetId, setPresetId] = useState('etsy')
   const [customSize, setCustomSize] = useState(CUSTOM_DEFAULT)
   const [mode, setMode] = useState('cover')
+  const [cropAnchor, setCropAnchor] = useState(CROP_ANCHOR_DEFAULT)
   const [bgColor, setBgColor] = useState('#FFFFFF')
   const [padding, setPadding] = useState(0)
   const [wmEnabled, setWmEnabled] = useState(false)
@@ -734,6 +855,7 @@ export default function App() {
   const [wmPos, setWmPos] = useState('br')
   const [formatId, setFormatId] = useState('jpg')
   const [quality, setQuality] = useState(90)
+  const [prefix, setPrefix] = useState('')
 
   const [results, setResults] = useState({})
   const [busy, setBusy] = useState(false)
@@ -765,6 +887,8 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = lang
   }, [lang])
+
+  useGoogleAnalytics()
 
   const flash = useCallback((msg) => {
     setNotice(msg)
@@ -826,12 +950,21 @@ export default function App() {
       const preset = activePreset
       const format = FORMATS.find((f) => f.id === formatId) || FORMATS[0]
       const out = {}
-      for (const item of items) {
+      for (const [position, item] of items.entries()) {
         if (runIdRef.current !== runId) return
+        const outputName = outputFileName({
+          sourceName: item.name,
+          prefix,
+          index: position + 1,
+          width: preset.width,
+          height: preset.height,
+          ext: format.ext,
+        })
         try {
           out[item.id] = await processImage(item.file, {
             preset,
             mode,
+            cropAnchor,
             bgColor,
             padding,
             watermark: {
@@ -842,6 +975,9 @@ export default function App() {
             },
             format,
             quality,
+            prefix,
+            index: position + 1,
+            outputName,
           })
         } catch {
           if (runIdRef.current === runId) setError(t('errorLoad', { name: item.name }))
@@ -866,7 +1002,7 @@ export default function App() {
     return () => {
       clearTimeout(timer)
     }
-  }, [items, activePreset, activeW, activeH, mode, bgColor, padding, wmEnabled, wmText, wmOpacity, wmPos, formatId, quality])
+  }, [items, activePreset, activeW, activeH, mode, cropAnchor, bgColor, padding, wmEnabled, wmText, wmOpacity, wmPos, formatId, quality, prefix])
 
   const downloadAll = useCallback(async () => {
     const ready = items.map((i) => resultsRef.current[i.id]).filter(Boolean)
@@ -903,6 +1039,18 @@ export default function App() {
   const preset = activePreset
   const readyCount = items.filter((i) => results[i.id]).length
 
+  const activeFormat = FORMATS.find((f) => f.id === formatId) || FORMATS[0]
+  const previewNameFor = (item, index) =>
+    outputFileName({
+      sourceName: item ? item.name : 'cover_mockup.png',
+      prefix,
+      index,
+      width: activeW,
+      height: activeH,
+      ext: activeFormat.ext,
+    })
+  const nameExample = previewNameFor(items[0], 1)
+
   return (
     <div className="min-h-screen bg-white">
       <Header t={t} lang={lang} setLang={setLang} />
@@ -938,6 +1086,8 @@ export default function App() {
                 t={t}
                 mode={mode}
                 setMode={setMode}
+                cropAnchor={cropAnchor}
+                setCropAnchor={setCropAnchor}
                 bgColor={bgColor}
                 setBgColor={setBgColor}
                 padding={padding}
@@ -962,6 +1112,9 @@ export default function App() {
                 setFormatId={setFormatId}
                 quality={quality}
                 setQuality={setQuality}
+                prefix={prefix}
+                setPrefix={setPrefix}
+                nameExample={nameExample}
               />
             </div>
           </section>
@@ -997,13 +1150,14 @@ export default function App() {
               </div>
             ) : (
               <div className="grid gap-4 sm:grid-cols-2">
-                {items.map((item) => (
+                {items.map((item, index) => (
                   <ResultCard
                     key={item.id}
                     t={t}
                     item={item}
                     result={results[item.id]}
                     badgeText={results[item.id] ? `${preset.width}×${preset.height}` : ''}
+                    outputName={results[item.id]?.name || previewNameFor(item, index + 1)}
                   />
                 ))}
               </div>
@@ -1033,6 +1187,8 @@ export default function App() {
             <PromoCard t={t} />
           </section>
         </div>
+
+        <AdSlot t={t} />
 
         <footer className="mt-8 border-t border-ink-100 pt-4 text-center">
           <p className="text-[11px] text-ink-400">{t('footer')}</p>

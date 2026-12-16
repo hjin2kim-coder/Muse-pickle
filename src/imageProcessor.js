@@ -59,6 +59,18 @@ export const FORMATS = [
 
 export const POSITIONS = ['tl', 'tr', 'bl', 'br', 'center']
 
+// Crop anchor for "cover" mode: which edge of the photo survives the trim.
+// 'start' = top / left, 'center' = middle, 'end' = bottom / right.
+export const CROP_ANCHORS = ['start', 'center', 'end']
+export const CROP_ANCHOR_DEFAULT = 'center'
+
+/** 0, 0.5 or 1 — the share of the overflow that is cut from the leading edge. */
+export function anchorFraction(anchor) {
+  if (anchor === 'start') return 0
+  if (anchor === 'end') return 1
+  return 0.5
+}
+
 export const MAX_FILES = 10
 export const ACCEPTED = ['image/png', 'image/jpeg', 'image/webp']
 
@@ -73,6 +85,32 @@ export function baseName(name) {
   if (!name) return 'image'
   const clean = name.replace(/\.[^.]+$/, '')
   return clean.replace(/[^\w\-.가-힣]+/g, '-').replace(/-+/g, '-').slice(0, 60) || 'image'
+}
+
+/** Makes a typed prefix safe for every OS: no path characters, no stray separators. */
+export function cleanPrefix(prefix) {
+  if (!prefix) return ''
+  return String(prefix)
+    .trim()
+    .replace(/[^\w\-.가-힣]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^[-_.]+|[-_.]+$/g, '')
+    .slice(0, 40)
+}
+
+/**
+ * Output file name for one image.
+ * Without a prefix: `{원본명}_{w}x{h}.{ext}` (unchanged behaviour).
+ * With a prefix:    `{접두어}_{01}_{w}x{h}.{ext}` — 2-digit order, both for single
+ * downloads and for entries inside the ZIP.
+ */
+export function outputFileName({ sourceName, prefix, index, width, height, ext }) {
+  const p = cleanPrefix(prefix)
+  if (p) {
+    const order = String(Math.max(1, Math.round(Number(index) || 1))).padStart(2, '0')
+    return `${p}_${order}_${width}x${height}.${ext}`
+  }
+  return `${baseName(sourceName)}_${width}x${height}.${ext}`
 }
 
 async function loadBitmap(file) {
@@ -168,10 +206,25 @@ function canvasToBlob(canvas, mime, quality) {
  * @param {File} file
  * @param {{preset: object, mode: 'cover'|'contain', bgColor: string, padding: number,
  *          watermark: {enabled: boolean, text: string, opacity: number, position: string},
+ *          cropAnchor: 'start'|'center'|'end', prefix: string, index: number,
+ *          outputName: string|undefined,
  *          format: object, quality: number, lang: string}} opts
  */
 export async function processImage(file, opts) {
-  const { preset, mode, bgColor, padding, watermark, format, quality, lang } = opts
+  const {
+    preset,
+    mode,
+    bgColor,
+    padding,
+    cropAnchor,
+    prefix,
+    index,
+    outputName,
+    watermark,
+    format,
+    quality,
+    lang,
+  } = opts
   const W = preset.width
   const H = preset.height
 
@@ -207,8 +260,11 @@ export async function processImage(file, opts) {
     const scale = Math.max(boxW / iw, boxH / ih)
     const dw = iw * scale
     const dh = ih * scale
-    const dx = boxX + (boxW - dw) / 2
-    const dy = boxY + (boxH - dh) / 2
+    // Only the overflowing axis can be anchored: tall photos trim top/bottom,
+    // wide photos trim left/right. The other axis has nothing to cut.
+    const f = anchorFraction(cropAnchor)
+    const dx = boxX - Math.max(0, dw - boxW) * f
+    const dy = boxY - Math.max(0, dh - boxH) * f
     ctx.drawImage(img, dx, dy, dw, dh)
   } else {
     const scale = Math.min(boxW / iw, boxH / ih)
@@ -245,6 +301,15 @@ export async function processImage(file, opts) {
     width: W,
     height: H,
     size: blob.size,
-    name: `${baseName(file.name)}_${W}x${H}.${format.ext}`,
+    name:
+      outputName ||
+      outputFileName({
+        sourceName: file.name,
+        prefix,
+        index,
+        width: W,
+        height: H,
+        ext: format.ext,
+      }),
   }
 }
