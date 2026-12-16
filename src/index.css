@@ -5,9 +5,20 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
   body {
     @apply bg-white text-ink-800 antialiased;
+    /* long file names and Korean strings must never push the layout sideways */
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+  }
+  img,
+  svg {
+    @apply max-w-full;
+  }
+  button {
+    touch-action: manipulation;
   }
   ::selection {
     @apply bg-indigo-100 text-indigo-900;
@@ -26,9 +37,9 @@
       placeholder:text-ink-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg text-sm font-semibold
-      transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 focus-visible:ring-offset-2
-      disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded-lg px-3 text-sm
+      font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300
+      focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
     @apply btn bg-indigo-700 px-4 py-2.5 text-white hover:bg-indigo-800 active:bg-indigo-900;
@@ -40,13 +51,48 @@
     @apply flex rounded-lg border border-ink-200 bg-ink-50 p-1;
   }
   .seg-btn {
-    @apply flex-1 rounded-md px-2 py-1.5 text-xs font-semibold text-ink-500 transition;
+    @apply flex min-h-[2.25rem] flex-1 items-center justify-center whitespace-nowrap rounded-md
+      px-2 py-1.5 text-xs font-semibold text-ink-500 transition;
   }
   .seg-btn-active {
     @apply bg-white text-indigo-700 shadow-sm ring-1 ring-ink-200;
   }
   .range {
-    @apply h-1.5 w-full cursor-pointer appearance-none rounded-full bg-ink-200 accent-indigo-700;
+    @apply w-full cursor-pointer appearance-none bg-transparent;
+    /* a 24px tall box keeps the slider easy to hit on a phone */
+    height: 1.75rem;
+  }
+  .range::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 9999px;
+    background: #e2e8f0;
+  }
+  .range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    margin-top: -7px;
+    border: 2px solid #ffffff;
+    border-radius: 9999px;
+    background: #4338ca;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
+  }
+  .range::-moz-range-track {
+    height: 6px;
+    border-radius: 9999px;
+    background: #e2e8f0;
+  }
+  .range::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border: 2px solid #ffffff;
+    border-radius: 9999px;
+    background: #4338ca;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
+  }
+  .range:disabled {
+    opacity: 0.4;
   }
 }
 

@@ -2,17 +2,60 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SellerResize — Image resizer for online sellers</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+    <title>SellerResize — Etsy·크몽·스마트스토어 썸네일 일괄 리사이저</title>
     <meta
       name="description"
-      content="Resize product photos for Etsy, Kmong, SmartStore and Pinterest in seconds. 100% browser-based — your images never leave your device."
+      content="Etsy 2000×1500, 크몽 652×488, 스마트스토어 1000×1000, 핀터레스트 1000×1500 규격으로 상품 사진을 한 번에 변환하세요. 회원가입·설치 없이 브라우저에서만 처리되어 이미지가 서버로 전송되지 않습니다."
     />
-    <meta name="theme-color" content="#ffffff" />
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234338ca'/%3E%3Cpath d='M18 24h22l-6-6M46 40H24l6 6' stroke='white' stroke-width='4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+    <meta
+      name="keywords"
+      content="이미지 리사이즈,상품 이미지 변환,썸네일 만들기,Etsy 이미지 사이즈,크몽 썸네일,스마트스토어 상품 이미지,핀터레스트 핀 사이즈,이미지 용량 줄이기,웹피 변환,PNG JPG 변환,셀러 도구"
     />
+    <link rel="canonical" href="https://hjin2kim-coder.github.io/Muse-pickle/" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#4338ca" />
+    <meta name="format-detection" content="telephone=no" />
+
+    <!-- 파비콘 (GitHub Pages base 경로에서도 깨지지 않도록 %BASE_URL% 사용) -->
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
+    <link rel="shortcut icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SellerResize" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:url" content="https://hjin2kim-coder.github.io/Muse-pickle/" />
+    <meta property="og:title" content="SellerResize — Etsy·크몽·스마트스토어 썸네일 일괄 리사이저" />
+    <meta
+      property="og:description"
+      content="플랫폼 규격에 맞춰 상품 사진을 한 번에 변환하는 무료 도구. 100% 브라우저 처리로 이미지가 서버로 전송되지 않습니다."
+    />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="SellerResize — 셀러 썸네일 일괄 리사이저" />
+    <meta
+      name="twitter:description"
+      content="Etsy·크몽·스마트스토어·핀터레스트 규격으로 상품 이미지를 브라우저에서 바로 변환하세요."
+    />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "SellerResize",
+        "url": "https://hjin2kim-coder.github.io/Muse-pickle/",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "inLanguage": ["ko", "en"],
+        "description": "플랫폼별 규격에 맞춰 상품 사진을 브라우저 안에서만 변환하는 무료 이미지 리사이저.",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
+
     <script>
       // Minimal runtime error collector so the build can be verified without devtools.
       window.__pageErrors = [];

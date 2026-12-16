@@ -40,8 +40,8 @@ function LockIcon() {
 
 function LogoMark() {
   return (
-    <span className="grid h-9 w-9 place-items-center rounded-xl bg-indigo-700 shadow-sm">
-      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
+    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-indigo-700 shadow-sm sm:h-9 sm:w-9 sm:rounded-xl">
+      <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] sm:h-5 sm:w-5" fill="none" aria-hidden="true">
         <path
           d="M5 9h11.5L13.5 6M19 15H7.5L10.5 18"
           stroke="white"
@@ -56,17 +56,17 @@ function LogoMark() {
 
 function Header({ t, lang, setLang }) {
   return (
-    <header className="sticky top-0 z-20 border-b border-ink-200 bg-white/90 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
+    <header className="sticky top-0 z-20 border-b border-ink-200 bg-white/95 backdrop-blur">
+      <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
         <LogoMark />
-        <div className="min-w-0">
-          <h1 className="truncate text-base font-extrabold tracking-tight text-ink-900">
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-[15px] font-extrabold tracking-tight text-ink-900 sm:text-base">
             Seller<span className="text-indigo-700">Resize</span>
           </h1>
           <p className="hidden text-[11px] text-ink-400 sm:block">{t('tagline')}</p>
         </div>
-        <div className="ml-auto flex items-center gap-2">
-          <div className="seg w-[92px]" role="group" aria-label="Language">
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="seg w-[104px] p-1" role="group" aria-label="Language">
             {LANGS.map((l) => (
               <button
                 key={l.id}
@@ -82,8 +82,10 @@ function Header({ t, lang, setLang }) {
         </div>
       </div>
       <div className="border-t border-indigo-100 bg-indigo-50/60">
-        <p className="mx-auto flex max-w-6xl items-center justify-center gap-1.5 px-4 py-1.5 text-center text-[11px] font-medium text-indigo-700">
-          <LockIcon />
+        <p className="mx-auto flex max-w-6xl items-start justify-center gap-1.5 px-3 py-1.5 text-center text-[10.5px] font-medium leading-snug text-indigo-700 sm:items-center sm:px-4 sm:text-[11px]">
+          <span className="mt-px shrink-0">
+            <LockIcon />
+          </span>
           <span>{t('badge')}</span>
         </p>
       </div>
@@ -107,7 +109,7 @@ function Uploader({ t, items, onAdd, onRemove, onClear, notice }) {
 
   return (
     <div>
-      <div className="mb-2 flex items-baseline justify-between">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
         <span className="section-label">{t('step1')}</span>
         <span className="text-[11px] font-medium text-ink-400">
           {t('countLabel', { n: items.length })}
@@ -134,7 +136,7 @@ function Uploader({ t, items, onAdd, onRemove, onClear, notice }) {
           setDragging(false)
           handleFiles(e.dataTransfer?.files)
         }}
-        className={`cursor-pointer rounded-xl border-2 border-dashed px-4 py-6 text-center transition ${
+        className={`cursor-pointer rounded-xl border-2 border-dashed px-3 py-5 text-center transition sm:px-4 sm:py-6 ${
           dragging
             ? 'border-indigo-500 bg-indigo-50/70'
             : 'border-ink-200 bg-ink-50/60 hover:border-indigo-300 hover:bg-indigo-50/40'
@@ -154,7 +156,9 @@ function Uploader({ t, items, onAdd, onRemove, onClear, notice }) {
             strokeLinejoin="round"
           />
         </svg>
-        <p className="text-sm font-semibold text-ink-800">{t('dropTitle')}</p>
+        <p className="text-[13px] font-semibold leading-snug text-ink-800 sm:text-sm">
+          {t('dropTitle')}
+        </p>
         <p className="mt-1 text-[11px] text-ink-400">{t('dropHint')}</p>
         <input
           ref={inputRef}
@@ -174,7 +178,7 @@ function Uploader({ t, items, onAdd, onRemove, onClear, notice }) {
 
       {items.length > 0 && (
         <div className="mt-3">
-          <ul className="grid grid-cols-4 gap-2">
+          <ul className="grid grid-cols-4 gap-1.5 sm:gap-2">
             {items.map((it) => (
               <li key={it.id} className="group relative">
                 <div
@@ -193,9 +197,9 @@ function Uploader({ t, items, onAdd, onRemove, onClear, notice }) {
                   onClick={() => onRemove(it.id)}
                   aria-label={t('remove')}
                   title={t('remove')}
-                  className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full border border-ink-200 bg-white text-ink-500 shadow-sm transition hover:border-rose-300 hover:text-rose-600"
+                  className="absolute -right-2 -top-2 grid h-7 w-7 place-items-center rounded-full border border-ink-200 bg-white text-ink-500 shadow-sm transition hover:border-rose-300 hover:text-rose-600"
                 >
-                  <svg viewBox="0 0 12 12" className="h-2.5 w-2.5" aria-hidden="true">
+                  <svg viewBox="0 0 12 12" className="h-3 w-3" aria-hidden="true">
                     <path
                       d="M2 2l8 8M10 2l-8 8"
                       stroke="currentColor"
@@ -210,7 +214,7 @@ function Uploader({ t, items, onAdd, onRemove, onClear, notice }) {
           <button
             type="button"
             onClick={onClear}
-            className="mt-2 text-[11px] font-semibold text-ink-400 underline-offset-2 hover:text-rose-600 hover:underline"
+            className="mt-1.5 inline-flex min-h-[2.5rem] items-center text-xs font-semibold text-ink-400 underline-offset-2 hover:text-rose-600 hover:underline"
           >
             {t('clearAll')}
           </button>
@@ -224,7 +228,7 @@ function PresetPicker({ t, presetId, setPresetId }) {
   return (
     <div>
       <span className="section-label">{t('step2')}</span>
-      <div className="mt-2 grid grid-cols-2 gap-2">
+      <div className="mt-2 grid grid-cols-2 gap-1.5 sm:gap-2">
         {PRESETS.map((p) => {
           const active = p.id === presetId
           return (
@@ -233,18 +237,20 @@ function PresetPicker({ t, presetId, setPresetId }) {
               type="button"
               onClick={() => setPresetId(p.id)}
               aria-pressed={active}
-              className={`rounded-xl border px-3 py-2.5 text-left transition ${
+              className={`min-h-[3.25rem] rounded-xl border px-2.5 py-2.5 text-left transition sm:px-3 ${
                 active
                   ? 'border-indigo-600 bg-indigo-50/80 ring-1 ring-indigo-600'
                   : 'border-ink-200 bg-white hover:border-ink-300 hover:bg-ink-50'
               }`}
             >
               <span
-                className={`block text-xs font-bold ${active ? 'text-indigo-800' : 'text-ink-800'}`}
+                className={`block text-[11.5px] font-bold leading-tight sm:text-xs ${
+                  active ? 'text-indigo-800' : 'text-ink-800'
+                }`}
               >
                 {p.name}
               </span>
-              <span className="mt-0.5 block text-[11px] tabular-nums text-ink-400">
+              <span className="mt-0.5 block text-[10.5px] tabular-nums text-ink-400 sm:text-[11px]">
                 {p.width}×{p.height} · {p.ratio}
               </span>
             </button>
@@ -281,7 +287,7 @@ function FitControls({ t, mode, setMode, bgColor, setBgColor, padding, setPaddin
         {mode === 'cover' ? t('coverHint') : t('containHint')}
       </p>
 
-      <div className="mt-3 grid grid-cols-2 gap-3">
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="mb-1 block text-[11px] font-semibold text-ink-500">{t('bgColor')}</span>
           <span className="flex items-center gap-2">
@@ -337,14 +343,14 @@ function WatermarkControls({
           role="switch"
           aria-checked={enabled}
           onClick={() => setEnabled(!enabled)}
-          className={`relative h-5 w-9 rounded-full transition ${
+          className={`relative h-6 w-11 shrink-0 rounded-full transition ${
             enabled ? 'bg-indigo-700' : 'bg-ink-200'
           }`}
           aria-label={t('watermarkOn')}
         >
           <span
-            className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${
-              enabled ? 'left-[18px]' : 'left-0.5'
+            className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${
+              enabled ? 'left-[22px]' : 'left-0.5'
             }`}
           />
         </button>
@@ -377,7 +383,7 @@ function WatermarkControls({
         </label>
         <div>
           <span className="mb-1 block text-[11px] font-semibold text-ink-500">{t('position')}</span>
-          <div className="grid grid-cols-5 gap-1">
+          <div className="grid grid-cols-5 gap-1.5">
             {POSITIONS.map((p) => (
               <button
                 key={p}
@@ -386,7 +392,7 @@ function WatermarkControls({
                 aria-pressed={position === p}
                 title={t(`pos-${p}`)}
                 aria-label={t(`pos-${p}`)}
-                className={`grid h-8 place-items-center rounded-lg border text-[10px] font-semibold transition ${
+                className={`grid h-10 place-items-center rounded-lg border text-[10px] font-semibold transition sm:h-9 ${
                   position === p
                     ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
                     : 'border-ink-200 bg-white text-ink-400 hover:border-ink-300'
@@ -457,9 +463,9 @@ function ResultCard({ t, item, result, badgeText }) {
     <article className="card overflow-hidden">
       <div className="relative" style={checkerStyle}>
         {result ? (
-          <img src={result.url} alt={result.name} className="block h-40 w-full object-contain" />
+          <img src={result.url} alt={result.name} className="block h-36 w-full object-contain sm:h-40" />
         ) : (
-          <div className="grid h-40 w-full place-items-center text-[11px] text-ink-400">
+          <div className="grid h-36 w-full place-items-center text-[11px] text-ink-400 sm:h-40">
             {t('processing')}
           </div>
         )}
@@ -469,7 +475,7 @@ function ResultCard({ t, item, result, badgeText }) {
           </span>
         ) : null}
       </div>
-      <div className="space-y-2 p-3">
+      <div className="space-y-2 p-3 sm:p-3.5">
         <p className="truncate text-xs font-semibold text-ink-800" title={result?.name || item.name}>
           {item.name}
         </p>
@@ -526,7 +532,7 @@ function PromoCard({ t }) {
       rel="noopener noreferrer"
       className="card group mt-4 flex items-center gap-3 p-3 transition hover:border-indigo-300 hover:shadow-md sm:p-4"
     >
-      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-indigo-600 to-indigo-800 text-white">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-indigo-600 to-indigo-800 text-white sm:h-11 sm:w-11">
         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
           <path
             d="M4 8.5 6.2 4h11.6L20 8.5m-16 0v9.5A1.5 1.5 0 0 0 5.5 19.5h13A1.5 1.5 0 0 0 20 18V8.5m-16 0h16M9 12h6"
@@ -746,15 +752,15 @@ export default function App() {
     <div className="min-h-screen bg-white">
       <Header t={t} lang={lang} setLang={setLang} />
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
-        <div className="grid gap-6 lg:grid-cols-[minmax(320px,380px)_1fr]">
+      <main className="mx-auto max-w-6xl px-3 py-4 sm:px-6 sm:py-6 lg:py-8">
+        <div className="grid gap-4 sm:gap-6 lg:grid-cols-[minmax(320px,380px)_1fr]">
           {/* Settings */}
-          <section className="card h-fit p-4 sm:p-5 lg:sticky lg:top-[84px]">
-            <h2 className="mb-4 flex items-center gap-2 text-sm font-bold tracking-tight text-ink-900">
+          <section className="card h-fit p-3.5 sm:p-5 lg:sticky lg:top-[92px]">
+            <h2 className="mb-3 flex items-center gap-2 text-sm font-bold tracking-tight text-ink-900 sm:mb-4">
               <span className="h-4 w-1 rounded-full bg-indigo-700" />
               {t('settings')}
             </h2>
-            <div className="space-y-5">
+            <div className="space-y-4 sm:space-y-5">
               <Uploader
                 t={t}
                 items={items}
@@ -819,7 +825,7 @@ export default function App() {
             ) : null}
 
             {items.length === 0 ? (
-              <div className="card grid place-items-center px-6 py-16 text-center">
+              <div className="card grid place-items-center px-4 py-12 text-center sm:px-6 sm:py-16">
                 <svg viewBox="0 0 24 24" className="mb-3 h-8 w-8 text-ink-300" fill="none" aria-hidden="true">
                   <rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" strokeWidth="1.6" />
                   <path d="m6.5 15 3.2-4 2.4 2.8 2-2.2 3.4 3.4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
@@ -846,7 +852,7 @@ export default function App() {
                 type="button"
                 onClick={downloadAll}
                 disabled={readyCount === 0 || zipping}
-                className="btn-primary w-full py-3 text-[13px] shadow-sm"
+                className="btn-primary w-full min-h-[3rem] py-3.5 text-sm shadow-sm"
                 data-testid="download-all"
               >
                 <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" aria-hidden="true">
