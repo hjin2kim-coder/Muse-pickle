@@ -60,19 +60,12 @@ function drawWatermark(ctx, { width, height, text, opacity, position, lang }) {
   const min = Math.min(width, height)
   const fontSize = Math.max(11, Math.round(min * 0.035))
   const margin = Math.round(min * 0.045)
+  const alpha = Math.min(0.8, Math.max(0.1, opacity / 100))
   ctx.save()
-  ctx.globalAlpha = Math.min(0.8, Math.max(0.1, opacity / 100))
   ctx.font = `700 ${fontSize}px -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`
-  ctx.lineJoin = 'round'
-  ctx.lineWidth = Math.max(1.5, fontSize * 0.1)
-  ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)'
-  ctx.fillStyle = '#ffffff'
-  ctx.shadowColor = 'rgba(15, 23, 42, 0.45)'
-  ctx.shadowBlur = Math.max(2, Math.round(fontSize * 0.35))
   ctx.textBaseline = 'alphabetic'
 
-  const metrics = ctx.measureText(text)
-  const w = metrics.width
+  const w = ctx.measureText(text).width
   const h = fontSize
   let x = margin
   let y = margin + h
@@ -88,8 +81,31 @@ function drawWatermark(ctx, { width, height, text, opacity, position, lang }) {
     y = (height + h * 0.7) / 2
   }
   // guard tiny canvases so the label never ends up outside the frame
-  x = Math.max(2, Math.min(x, width - w - 2))
-  ctx.strokeText(text, x, y)
+  x = Math.max(margin / 2, Math.min(x, width - w - margin / 2))
+
+  // A soft dark plate keeps white text readable on white product photos as well as on dark ones.
+  const padX = Math.round(h * 0.5)
+  const padY = Math.round(h * 0.3)
+  const rx = x - padX
+  const ry = y - h - padY
+  const rw = w + padX * 2
+  const rh = h + padY * 2
+  const radius = Math.min(h * 0.3, rh / 2)
+  ctx.beginPath()
+  if (typeof ctx.roundRect === 'function') {
+    ctx.roundRect(rx, ry, rw, rh, radius)
+  } else {
+    ctx.moveTo(rx + radius, ry)
+    ctx.arcTo(rx + rw, ry, rx + rw, ry + rh, radius)
+    ctx.arcTo(rx + rw, ry + rh, rx, ry + rh, radius)
+    ctx.arcTo(rx, ry + rh, rx, ry, radius)
+    ctx.arcTo(rx, ry, rx + rw, ry, radius)
+    ctx.closePath()
+  }
+  ctx.fillStyle = `rgba(15, 23, 42, ${(alpha * 0.5).toFixed(3)})`
+  ctx.fill()
+
+  ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`
   ctx.fillText(text, x, y)
   ctx.restore()
 }
