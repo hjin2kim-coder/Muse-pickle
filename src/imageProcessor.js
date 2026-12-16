@@ -63,6 +63,9 @@ function drawWatermark(ctx, { width, height, text, opacity, position, lang }) {
   ctx.save()
   ctx.globalAlpha = Math.min(0.8, Math.max(0.1, opacity / 100))
   ctx.font = `700 ${fontSize}px -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`
+  ctx.lineJoin = 'round'
+  ctx.lineWidth = Math.max(1.5, fontSize * 0.1)
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)'
   ctx.fillStyle = '#ffffff'
   ctx.shadowColor = 'rgba(15, 23, 42, 0.45)'
   ctx.shadowBlur = Math.max(2, Math.round(fontSize * 0.35))
@@ -86,6 +89,7 @@ function drawWatermark(ctx, { width, height, text, opacity, position, lang }) {
   }
   // guard tiny canvases so the label never ends up outside the frame
   x = Math.max(2, Math.min(x, width - w - 2))
+  ctx.strokeText(text, x, y)
   ctx.fillText(text, x, y)
   ctx.restore()
 }
