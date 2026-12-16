@@ -22,7 +22,9 @@ Canvas API; images never leave the device.
 - Optional text watermark with 10–80% opacity and five positions
 - Output as JPG, WebP or PNG with a 70–100% quality slider
 - Side-by-side original vs. converted resolution and file size, per-image and ZIP download
-- Korean / English interface, responsive layout
+- Korean / English interface, responsive layout tuned for 360–430px phones
+- Search & sharing metadata (title, description, canonical, Open Graph, Twitter card), SVG favicon,
+  `robots.txt` and `sitemap.xml`
 
 ## Run locally
 
