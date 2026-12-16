@@ -18,7 +18,7 @@
 // 형식이 맞지 않는 값(예: 'G-', 'ca-pub-123')도 무시되어 안전하게 꺼진 상태로 동작합니다.
 
 const MANUAL = {
-  gaMeasurementId: '',
+  gaMeasurementId: 'G-Q270830YQQ',
   adsenseClientId: '',
   adsenseSlotId: '',
 }
