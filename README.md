@@ -14,6 +14,13 @@ Canvas API; images never leave the device.
 | Kmong Thumbnail | 652 × 488 | 4:3 |
 | SmartStore Square | 1000 × 1000 | 1:1 |
 | Pinterest Pin | 1000 × 1500 | 2:3 |
+| Instagram Post | 1080 × 1080 | 1:1 |
+| Instagram Story | 1080 × 1920 | 9:16 |
+| YouTube Thumbnail | 1280 × 720 | 16:9 |
+| Naver Blog | 1000 × 750 | 4:3 |
+
+Plus **Custom size**: type any width × height between 50 and 4096 px; the ratio is shown live and
+the preview, converted image and file names (`_WxH`) follow immediately.
 
 ## Features
 
@@ -22,7 +29,8 @@ Canvas API; images never leave the device.
 - Optional text watermark with 10–80% opacity and five positions
 - Output as JPG, WebP or PNG with a 70–100% quality slider
 - Side-by-side original vs. converted resolution and file size, per-image and ZIP download
-- Korean / English interface, responsive layout tuned for 360–430px phones
+- Korean / English interface (the `<html lang>` attribute follows the toggle), responsive layout tuned
+  for 360–430px phones
 - Search & sharing metadata (title, description, canonical, Open Graph, Twitter card), SVG favicon,
   `robots.txt` and `sitemap.xml`
 

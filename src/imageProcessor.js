@@ -5,7 +5,51 @@ export const PRESETS = [
   { id: 'kmong', name: 'Kmong Thumbnail', width: 652, height: 488, ratio: '4:3' },
   { id: 'smartstore', name: 'SmartStore Square', width: 1000, height: 1000, ratio: '1:1' },
   { id: 'pinterest', name: 'Pinterest Pin', width: 1000, height: 1500, ratio: '2:3' },
+  { id: 'instagram', name: 'Instagram Post', width: 1080, height: 1080, ratio: '1:1' },
+  { id: 'story', name: 'Instagram Story', width: 1080, height: 1920, ratio: '9:16' },
+  { id: 'youtube', name: 'YouTube Thumbnail', width: 1280, height: 720, ratio: '16:9' },
+  { id: 'naverblog', name: 'Naver Blog', width: 1000, height: 750, ratio: '4:3' },
 ]
+
+// Direct size input (Custom W×H)
+export const CUSTOM_ID = 'custom'
+export const CUSTOM_MIN = 50
+export const CUSTOM_MAX = 4096
+export const CUSTOM_DEFAULT = { width: 1080, height: 1080 }
+
+export function clampDim(value) {
+  const n = Math.round(Number(value))
+  if (!Number.isFinite(n)) return null
+  if (n < CUSTOM_MIN || n > CUSTOM_MAX) return null
+  return n
+}
+
+function gcd(a, b) {
+  let x = Math.abs(a)
+  let y = Math.abs(b)
+  while (y) {
+    const t = x % y
+    x = y
+    y = t
+  }
+  return x || 1
+}
+
+/** "16:9" for near-simple ratios, otherwise a decimal such as "2.33:1". */
+export function ratioLabel(width, height) {
+  if (!width || !height) return '—'
+  const g = gcd(width, height)
+  const rw = width / g
+  const rh = height / g
+  if (rw <= 32 && rh <= 32) return `${rw}:${rh}`
+  return `${(width / height).toFixed(2)}:1`
+}
+
+export function customPreset(width, height) {
+  const w = clampDim(width) ?? CUSTOM_DEFAULT.width
+  const h = clampDim(height) ?? CUSTOM_DEFAULT.height
+  return { id: CUSTOM_ID, name: 'Custom', width: w, height: h, ratio: ratioLabel(w, h) }
+}
 
 export const FORMATS = [
   { id: 'jpg', label: 'JPG', mime: 'image/jpeg', ext: 'jpg' },

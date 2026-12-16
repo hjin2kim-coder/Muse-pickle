@@ -1,12 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ACCEPTED,
+  CUSTOM_DEFAULT,
+  CUSTOM_ID,
+  CUSTOM_MAX,
+  CUSTOM_MIN,
   FORMATS,
   MAX_FILES,
   POSITIONS,
   PRESETS,
+  clampDim,
+  customPreset,
   formatBytes,
   processImage,
+  ratioLabel,
 } from './imageProcessor'
 import { LANGS, makeT } from './i18n'
 
@@ -224,7 +231,8 @@ function Uploader({ t, items, onAdd, onRemove, onClear, notice }) {
   )
 }
 
-function PresetPicker({ t, presetId, setPresetId }) {
+function PresetPicker({ t, presetId, setPresetId, customW, customH, onCustomSize }) {
+  const customActive = presetId === CUSTOM_ID
   return (
     <div>
       <span className="section-label">{t('step2')}</span>
@@ -257,6 +265,131 @@ function PresetPicker({ t, presetId, setPresetId }) {
           )
         })}
       </div>
+
+      <CustomPresetCard
+        t={t}
+        active={customActive}
+        width={customW}
+        height={customH}
+        onSelect={() => setPresetId(CUSTOM_ID)}
+        onApply={onCustomSize}
+      />
+    </div>
+  )
+}
+
+function CustomPresetCard({ t, active, width, height, onSelect, onApply }) {
+  // Text is kept as typed so a half-finished number is never rewritten mid-keystroke;
+  // only in-range values are committed to the canvas.
+  const [draft, setDraft] = useState({ w: String(width), h: String(height) })
+
+  const edit = (key, value) => {
+    const next = { ...draft, [key]: value }
+    setDraft(next)
+    const w = clampDim(next.w)
+    const h = clampDim(next.h)
+    if (w && h) onApply(w, h)
+  }
+
+  const snap = () => {
+    setDraft({ w: String(width), h: String(height) })
+  }
+
+  return (
+    <div
+      className={`mt-1.5 rounded-xl border transition ${
+        active
+          ? 'border-indigo-600 bg-indigo-50/70 ring-1 ring-indigo-600'
+          : 'border-dashed border-ink-300 bg-white'
+      }`}
+    >
+      <div className="flex items-center gap-1.5 px-2.5 py-2">
+        <button
+          type="button"
+          onClick={onSelect}
+          aria-pressed={active}
+          className="flex min-h-[2.25rem] min-w-0 flex-1 items-center gap-2 text-left"
+        >
+          <span
+            className={`grid h-6 w-6 shrink-0 place-items-center rounded-md border ${
+              active
+                ? 'border-indigo-600 bg-white text-indigo-700'
+                : 'border-ink-200 bg-ink-50 text-ink-400'
+            }`}
+          >
+            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" aria-hidden="true">
+              <path
+                d="M2.5 5.5V2.5H5.5M10.5 2.5h3v3M13.5 10.5v3h-3M5.5 13.5h-3v-3"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </span>
+          <span className="min-w-0">
+            <span
+              className={`block text-[11.5px] font-bold leading-tight sm:text-xs ${
+                active ? 'text-indigo-800' : 'text-ink-800'
+              }`}
+            >
+              {t('customTitle')}
+            </span>
+            <span className="mt-0.5 block truncate text-[10.5px] tabular-nums text-ink-400 sm:text-[11px]">
+              {active ? `${width}×${height} · ${ratioLabel(width, height)}` : t('customSub')}
+            </span>
+          </span>
+        </button>
+        {active ? (
+          <span className="shrink-0 rounded-md bg-white px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-indigo-700 ring-1 ring-indigo-200">
+            {ratioLabel(width, height)}
+          </span>
+        ) : null}
+      </div>
+
+      {active ? (
+        <div className="border-t border-indigo-100 px-2.5 py-2.5">
+          <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
+            <label className="block">
+              <span className="mb-1 block text-[10.5px] font-semibold text-ink-500">
+                {t('customWidth')}
+              </span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={CUSTOM_MIN}
+                max={CUSTOM_MAX}
+                step="1"
+                value={draft.w}
+                onChange={(e) => edit('w', e.target.value)}
+                onBlur={snap}
+                aria-label={t('customWidth')}
+                data-testid="custom-width"
+                className="field tabular-nums"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-[10.5px] font-semibold text-ink-500">
+                {t('customHeight')}
+              </span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={CUSTOM_MIN}
+                max={CUSTOM_MAX}
+                step="1"
+                value={draft.h}
+                onChange={(e) => edit('h', e.target.value)}
+                onBlur={snap}
+                aria-label={t('customHeight')}
+                data-testid="custom-height"
+                className="field tabular-nums"
+              />
+            </label>
+          </div>
+          <p className="mt-1.5 text-[10.5px] text-ink-400">{t('customHint')}</p>
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -591,6 +724,7 @@ export default function App() {
 
   const [items, setItems] = useState([])
   const [presetId, setPresetId] = useState('etsy')
+  const [customSize, setCustomSize] = useState(CUSTOM_DEFAULT)
   const [mode, setMode] = useState('cover')
   const [bgColor, setBgColor] = useState('#FFFFFF')
   const [padding, setPadding] = useState(0)
@@ -610,6 +744,27 @@ export default function App() {
   const resultsRef = useRef({})
   const runIdRef = useRef(0)
   const noticeTimer = useRef(null)
+
+  const activePreset = useMemo(
+    () =>
+      presetId === CUSTOM_ID
+        ? customPreset(customSize.width, customSize.height)
+        : PRESETS.find((p) => p.id === presetId) || PRESETS[0],
+    [presetId, customSize],
+  )
+  const activeW = activePreset.width
+  const activeH = activePreset.height
+
+  const applyCustomSize = useCallback((width, height) => {
+    setCustomSize((prev) =>
+      prev.width === width && prev.height === height ? prev : { width, height },
+    )
+  }, [])
+
+  // Keep the document language in step with the interface language.
+  useEffect(() => {
+    document.documentElement.lang = lang
+  }, [lang])
 
   const flash = useCallback((msg) => {
     setNotice(msg)
@@ -668,7 +823,7 @@ export default function App() {
     const runId = ++runIdRef.current
     setBusy(true)
     const timer = setTimeout(async () => {
-      const preset = PRESETS.find((p) => p.id === presetId) || PRESETS[0]
+      const preset = activePreset
       const format = FORMATS.find((f) => f.id === formatId) || FORMATS[0]
       const out = {}
       for (const item of items) {
@@ -711,7 +866,7 @@ export default function App() {
     return () => {
       clearTimeout(timer)
     }
-  }, [items, presetId, mode, bgColor, padding, wmEnabled, wmText, wmOpacity, wmPos, formatId, quality])
+  }, [items, activePreset, activeW, activeH, mode, bgColor, padding, wmEnabled, wmText, wmOpacity, wmPos, formatId, quality])
 
   const downloadAll = useCallback(async () => {
     const ready = items.map((i) => resultsRef.current[i.id]).filter(Boolean)
@@ -736,16 +891,16 @@ export default function App() {
       })
       const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' })
       const url = URL.createObjectURL(blob)
-      triggerDownload(url, `seller-resize_${presetId}_${ready.length}.zip`)
+      triggerDownload(url, `seller-resize_${activePreset.id}_${activeW}x${activeH}_${ready.length}.zip`)
       setTimeout(() => URL.revokeObjectURL(url), 30000)
     } catch {
       setError('ZIP failed')
     } finally {
       setZipping(false)
     }
-  }, [items, presetId, zipping])
+  }, [items, activePreset, activeW, activeH, zipping])
 
-  const preset = PRESETS.find((p) => p.id === presetId)
+  const preset = activePreset
   const readyCount = items.filter((i) => results[i.id]).length
 
   return (
@@ -770,7 +925,14 @@ export default function App() {
                 notice={notice}
               />
               <div className="h-px bg-ink-100" />
-              <PresetPicker t={t} presetId={presetId} setPresetId={setPresetId} />
+              <PresetPicker
+                t={t}
+                presetId={presetId}
+                setPresetId={setPresetId}
+                customW={customSize.width}
+                customH={customSize.height}
+                onCustomSize={applyCustomSize}
+              />
               <div className="h-px bg-ink-100" />
               <FitControls
                 t={t}
