@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# GitHub Pages project site
+Sitemap: https://hjin2kim-coder.github.io/Muse-pickle/sitemap.xml
