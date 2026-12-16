@@ -1,0 +1,1147 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>SellerResize — 셀러 썸네일 일괄 리사이저</title>
+<meta name="description" content="Etsy·크몽·스마트스토어·핀터레스트 규격으로 썸네일을 브라우저 안에서 한 번에 변환하세요. 이미지는 서버로 전송되지 않습니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.5rem}
+  body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+</style>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{word-break:keep-all;overflow-wrap:break-word}
+:root{
+  --bg:#eef1f8;--surface:#ffffff;--surface2:#f6f8fd;--ink:#161e38;--muted:#5b657f;
+  --line:#d9dfee;--accent:#3648c9;--accent-ink:#ffffff;--accent-soft:#e6e9fb;
+  --good:#137a4b;--warn:#b3540a;--danger:#c22e3a;--radius:16px;
+  --shadow:0 10px 30px rgba(28,38,90,.10);--checker:#e8ebf3;
+  --font:"Noto Sans KR",-apple-system,"Segoe UI",sans-serif;
+  --display:"Noto Sans KR",-apple-system,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0d1120;--surface:#171d31;--surface2:#1d2540;--ink:#eef1fb;--muted:#a7b0c9;
+  --line:#2c3656;--accent:#7d8cff;--accent-ink:#10152b;--accent-soft:#26305a;
+  --good:#4cc38a;--warn:#f0a35e;--danger:#ff7a85;--shadow:0 10px 30px rgba(0,0,0,.4);--checker:#232b47}
+}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.55;-webkit-text-size-adjust:100%}
+button{font-family:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1220px;margin:0 auto;padding:0 18px 56px}
+
+
+/* 상단 바 */
+.topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:16px 0 4px}
+.badge{display:inline-flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);
+  border-radius:999px;padding:7px 14px;font-size:.86rem;font-weight:700;box-shadow:var(--shadow)}
+.badge .dot{width:9px;height:9px;border-radius:50%;background:var(--good);flex:none}
+.toggles{display:flex;gap:10px;flex-wrap:wrap}
+.seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px;box-shadow:var(--shadow)}
+.seg button{border:0;background:transparent;color:var(--muted);font-weight:700;font-size:.88rem;
+  padding:6px 14px;border-radius:999px;min-height:36px;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+
+/* 히어로 */
+.hero{display:grid;grid-template-columns:1fr;gap:20px;align-items:center;padding:26px 0 20px}
+.hero h1{font-family:var(--display);font-size:clamp(1.7rem,4.4vw,2.7rem);line-height:1.22;margin:0 0 10px;font-weight:900;letter-spacing:-.01em}
+.hero h1 .hl{color:var(--accent)}
+.hero p{margin:0;color:var(--muted);max-width:620px;font-size:1rem}
+@media(max-width:760px){.hero{grid-template-columns:1fr}}
+
+/* 레이아웃 */
+.layout{display:grid;grid-template-columns:380px 1fr;gap:20px;align-items:start}
+@media(max-width:940px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+.controls{position:sticky;top:14px;display:flex;flex-direction:column;gap:22px}
+@media(max-width:940px){.controls{position:static}}
+.step h2{font-family:var(--display);font-size:1.02rem;margin:0 0 12px;display:flex;align-items:center;gap:9px}
+.step h2 .num{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;flex:none;
+  border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:.82rem;font-weight:900;font-family:var(--font)}
+
+/* 업로드 */
+.drop{border:2px dashed var(--line);border-radius:14px;background:var(--surface2);padding:26px 16px;text-align:center;transition:border-color .15s,background .15s}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop svg{width:44px;height:44px;color:var(--accent)}
+.drop .big{font-weight:800;margin:8px 0 2px}
+.drop .small{color:var(--muted);font-size:.86rem;margin:0 0 14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);
+  background:var(--surface);color:var(--ink);font-weight:700;font-size:.92rem;border-radius:11px;padding:9px 16px;min-height:42px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{box-shadow:none}
+.notice{font-size:.86rem;border-radius:10px;padding:10px 12px;margin-top:12px;display:none}
+.notice.show{display:block}
+.notice.warn{background:color-mix(in srgb,var(--warn) 14%,var(--surface));color:var(--warn);font-weight:600}
+
+/* 프리셋 */
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.preset{border:1.5px solid var(--line);background:var(--surface2);border-radius:13px;padding:12px;text-align:left;color:var(--ink)}
+.preset .ratio{height:34px;display:flex;align-items:center;margin-bottom:8px}
+.preset .ratio i{display:block;border:2px solid var(--muted);border-radius:3px;background:var(--surface)}
+.preset .name{font-weight:800;font-size:.94rem;display:block}
+.preset .dim{color:var(--muted);font-size:.82rem;font-variant-numeric:tabular-nums}
+.preset[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.preset[aria-pressed="true"] .ratio i{border-color:var(--accent)}
+.custom-dims{display:none;gap:10px;margin-top:10px}
+.custom-dims.show{display:flex}
+.custom-dims label{flex:1;font-size:.84rem;color:var(--muted);font-weight:700}
+.custom-dims input{width:100%;margin-top:4px}
+
+/* 폼 공통 */
+input[type="text"],input[type="number"],select{width:100%;border:1.5px solid var(--line);border-radius:10px;
+  background:var(--surface);color:var(--ink);padding:9px 12px;font:inherit;font-size:.95rem}
+.row{display:flex;gap:10px;align-items:center}
+.row>*{flex:1}
+.field{margin-top:14px}
+.field>label,.field .lab{display:flex;justify-content:space-between;font-size:.88rem;font-weight:700;margin-bottom:6px}
+.field .val{color:var(--accent);font-variant-numeric:tabular-nums}
+input[type="range"]{width:100%;accent-color:var(--accent);height:36px;margin:0}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.switch-row .lab{font-weight:700;font-size:.94rem}
+.switch{position:relative;width:56px;height:40px;flex:none;border:0;background:transparent;padding:4px}
+.switch i{position:absolute;inset:4px 2px;border-radius:999px;background:var(--line);transition:background .15s;pointer-events:none}
+.switch i::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:left .15s}
+.switch[aria-checked="true"] i{background:var(--accent)}
+.switch[aria-checked="true"] i::after{left:23px}
+.fitseg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fitseg button{border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:12px;padding:11px 8px;font-weight:800;font-size:.9rem}
+.fitseg button small{display:block;font-weight:500;color:var(--muted);font-size:.78rem;margin-top:2px}
+.fitseg button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.swatches{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.swatches button{width:38px;height:38px;border-radius:10px;border:2px solid var(--line);padding:0}
+.swatches button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--accent)}
+input[type="color"]{width:52px;height:40px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);padding:3px;cursor:pointer}
+.posgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.posgrid button{border:1.5px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:10px;
+  font-size:.84rem;font-weight:700;padding:8px 2px;min-height:42px}
+.posgrid button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.dim-note{font-size:.84rem;color:var(--muted);margin:10px 0 0}
+.disabled-zone{opacity:.42;pointer-events:none}
+
+/* 미리보기 */
+.preview-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.preview-head h2{font-family:var(--display);margin:0;font-size:1.15rem}
+.preview-head .count{color:var(--muted);font-weight:600;font-size:.9rem}
+.head-actions{display:flex;gap:9px;flex-wrap:wrap}
+.empty{border:2px dashed var(--line);border-radius:14px;padding:44px 20px;text-align:center;color:var(--muted)}
+.empty .big{font-weight:800;color:var(--ink);font-size:1.05rem;margin:0 0 6px}
+.empty p{margin:0 auto 18px;max-width:420px;font-size:.92rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:16px}
+@media(max-width:520px){.grid{grid-template-columns:1fr 1fr;gap:11px}}
+.card{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface2);display:flex;flex-direction:column}
+.thumb{position:relative;background:
+  repeating-conic-gradient(var(--checker) 0% 25%,var(--surface) 0% 50%) 0 0/18px 18px;
+  display:flex;align-items:center;justify-content:center;min-height:130px}
+.thumb img{width:100%;height:190px;object-fit:contain;display:block}
+.thumb .spin{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:color-mix(in srgb,var(--surface) 55%,transparent);font-weight:800;color:var(--accent)}
+.card.busy .spin{display:flex}
+.card .meta{padding:11px 12px 12px;display:flex;flex-direction:column;gap:3px;flex:1}
+.card .fname{font-weight:800;font-size:.86rem;word-break:break-all;line-height:1.35}
+.card .spec{color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums;line-height:1.5}
+.card .spec b{color:var(--ink)}
+.card .actions{display:flex;gap:8px;margin-top:9px}
+.card .actions .btn{flex:1;padding:7px 6px;font-size:.85rem;min-height:40px}
+.card .remove{flex:0 0 42px!important;color:var(--danger)}
+.zipbar{margin-top:18px;display:none}
+.zipbar.show{display:block}
+.zipbar .btn{width:100%;font-size:1.02rem;padding:14px;border-radius:13px}
+
+/* 업무 템플릿 상품 배너 */
+.promo{margin-top:22px;border-top:1px solid var(--line);padding-top:18px}
+.promo h3{font-family:var(--display);margin:0 0 4px;font-size:1.05rem}
+.promo .promo-sub{margin:0 0 14px;color:var(--muted);font-size:.9rem}
+.promo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px}
+.pcard{display:flex;gap:12px;align-items:flex-start;background:var(--surface2);border:1px solid var(--line);
+  border-radius:14px;padding:14px;text-decoration:none;color:var(--ink);transition:border-color .15s}
+.pcard:hover{border-color:var(--accent)}
+.pcard .picon{flex:none;width:42px;height:42px;border-radius:11px;background:var(--accent-soft);color:var(--accent);
+  display:flex;align-items:center;justify-content:center}
+.pcard .picon svg{width:23px;height:23px}
+.pcard .pname{font-weight:800;font-size:.95rem;line-height:1.35;display:block}
+.pcard .pdesc{color:var(--muted);font-size:.83rem;line-height:1.45;display:block;margin-top:3px}
+.pcard .pmeta{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-top:8px}
+.pcard .pprice{font-weight:900;color:var(--accent);font-variant-numeric:tabular-nums}
+.pcard .pgo{font-size:.82rem;font-weight:700;color:var(--muted)}
+.pcard:hover .pgo{color:var(--accent)}
+
+/* 하단 안내 */
+.guide{margin-top:34px}
+.guide h2{font-family:var(--display);font-size:1.35rem;margin:0 0 6px}
+.guide .sub{color:var(--muted);margin:0 0 18px}
+.guide-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.gcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--shadow)}
+.gcard h3{margin:0 0 4px;font-size:1rem}
+.gcard .gdim{color:var(--accent);font-weight:900;font-variant-numeric:tabular-nums}
+.gcard p{margin:8px 0 0;color:var(--muted);font-size:.9rem}
+.faq{margin-top:26px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:6px 20px;box-shadow:var(--shadow)}
+.faq details{border-bottom:1px solid var(--line);padding:6px 0}
+.faq details:last-child{border-bottom:0}
+.faq summary{font-weight:800;cursor:pointer;padding:10px 0;min-height:42px;display:flex;align-items:center}
+.faq details p{margin:0 0 14px;color:var(--muted);font-size:.93rem}
+footer{margin-top:30px;color:var(--muted);font-size:.84rem;text-align:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <div class="topbar">
+    <span class="badge"><span class="dot" aria-hidden="true"></span><span data-i18n="badge">100% 브라우저 처리 — 이미지는 기기 밖으로 나가지 않아요</span></span>
+    <div class="toggles">
+      <div class="seg" role="group" aria-label="Language">
+        <button type="button" id="langKo" aria-pressed="true">한국어</button>
+        <button type="button" id="langEn" aria-pressed="false">English</button>
+      </div>
+    </div>
+  </div>
+
+  <header class="hero">
+    <div>
+      <h1><span data-i18n="h1a">썸네일 규격,</span> <span class="hl" data-i18n="h1b">한 번에 맞추세요</span></h1>
+      <p data-i18n="heroSub">Etsy·크몽·스마트스토어·핀터레스트에 올릴 이미지를 최대 10장까지 한꺼번에 변환합니다. 업로드 없이 브라우저 안에서 바로 처리되고, ZIP으로 한 번에 내려받을 수 있어요.</p>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- 설정 패널 -->
+    <div class="controls">
+      <section class="panel step" aria-labelledby="s1">
+        <h2 id="s1"><span class="num"><b>1</b></span><span data-i18n="step1">이미지 불러오기</span></h2>
+        <div class="drop" id="drop">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/>
+            <path d="m21 15-4.5-4.5L6 21"/>
+          </svg>
+          <p class="big" data-i18n="dropBig">여기에 이미지를 끌어다 놓으세요</p>
+          <p class="small" data-i18n="dropSmall">PNG · JPG · WebP, 최대 10장</p>
+          <button type="button" class="btn primary" id="pickBtn" data-i18n="pick">파일 선택</button>
+          <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp" multiple hidden>
+        </div>
+        <div class="notice warn" id="notice" role="status"></div>
+      </section>
+
+      <section class="panel step" aria-labelledby="s2">
+        <h2 id="s2"><span class="num"><b>2</b></span><span data-i18n="step2">플랫폼 규격</span></h2>
+        <div class="presets" id="presets"></div>
+        <div class="custom-dims" id="customDims">
+          <label><span data-i18n="width">가로 (px)</span><input type="number" id="customW" value="1200" min="16" max="6000" step="1"></label>
+          <label><span data-i18n="height">세로 (px)</span><input type="number" id="customH" value="900" min="16" max="6000" step="1"></label>
+        </div>
+      </section>
+
+      <section class="panel step" aria-labelledby="s3">
+        <h2 id="s3"><span class="num"><b>3</b></span><span data-i18n="step3">맞추는 방식</span></h2>
+        <div class="fitseg" role="group" aria-label="Fit mode">
+          <button type="button" id="fitCover" aria-pressed="true">
+            <span data-i18n="cover">꽉 채우기 (크롭)</span><small data-i18n="coverSub">여백 없이 중앙 기준으로 잘라요</small>
+          </button>
+          <button type="button" id="fitContain" aria-pressed="false">
+            <span data-i18n="contain">전부 보이기 (여백)</span><small data-i18n="containSub">잘리지 않게 배경으로 채워요</small>
+          </button>
+        </div>
+        <div id="containOpts" class="disabled-zone">
+          <div class="field">
+            <span class="lab"><span data-i18n="bgColor">배경 색상</span></span>
+            <div class="swatches" id="swatches">
+              <button type="button" data-bg="#ffffff" style="background:#ffffff" aria-pressed="true" aria-label="White"></button>
+              <button type="button" data-bg="#f6f1e7" style="background:#f6f1e7" aria-pressed="false" aria-label="Ivory"></button>
+              <button type="button" data-bg="#eef1f8" style="background:#eef1f8" aria-pressed="false" aria-label="Light gray blue"></button>
+              <button type="button" data-bg="#1c2333" style="background:#1c2333" aria-pressed="false" aria-label="Dark navy"></button>
+              <button type="button" data-bg="transparent" style="background:repeating-conic-gradient(#c9cede 0 25%,#fff 0 50%) 0 0/12px 12px" aria-pressed="false" aria-label="Transparent"></button>
+              <input type="color" id="bgPicker" value="#ffffff" aria-label="Custom background color">
+            </div>
+            <p class="dim-note" data-i18n="transparentNote">투명 배경은 PNG·WebP에서만 유지돼요. JPG는 흰색으로 채워집니다.</p>
+          </div>
+          <div class="field">
+            <label for="padding"><span data-i18n="padding">여백 크기</span><span class="val" id="paddingVal">0%</span></label>
+            <input type="range" id="padding" min="0" max="15" step="1" value="0">
+          </div>
+        </div>
+      </section>
+
+      <section class="panel step" aria-labelledby="s4">
+        <h2 id="s4"><span class="num"><b>4</b></span><span data-i18n="step4">워터마크</span></h2>
+        <div class="switch-row">
+          <span class="lab" data-i18n="wmUse">텍스트 워터마크 넣기</span>
+          <button type="button" class="switch" id="wmOn" role="switch" aria-checked="false" aria-label="Watermark"><i aria-hidden="true"></i></button>
+        </div>
+        <div id="wmOpts" class="disabled-zone">
+          <div class="field">
+            <label for="wmText"><span data-i18n="wmText">문구</span></label>
+            <input type="text" id="wmText" maxlength="40" data-i18n-ph="wmPlaceholder" placeholder="예: © PangyoPaperCo">
+          </div>
+          <div class="field">
+            <label for="wmOpacity"><span data-i18n="wmOpacity">투명도</span><span class="val" id="wmOpacityVal">45%</span></label>
+            <input type="range" id="wmOpacity" min="10" max="80" step="5" value="45">
+          </div>
+          <div class="field">
+            <label for="wmSize"><span data-i18n="wmSize">글자 크기</span><span class="val" id="wmSizeVal">4%</span></label>
+            <input type="range" id="wmSize" min="2" max="9" step="0.5" value="4">
+          </div>
+          <div class="field">
+            <span class="lab"><span data-i18n="wmPos">위치</span></span>
+            <div class="posgrid" id="wmPos">
+              <button type="button" data-pos="tl" aria-pressed="false" data-i18n="posTL">왼쪽 위</button>
+              <button type="button" data-pos="tc" aria-pressed="false" data-i18n="posTC">위 가운데</button>
+              <button type="button" data-pos="tr" aria-pressed="false" data-i18n="posTR">오른쪽 위</button>
+              <button type="button" data-pos="center" aria-pressed="false" data-i18n="posC">가운데</button>
+              <button type="button" data-pos="bl" aria-pressed="false" data-i18n="posBL">왼쪽 아래</button>
+              <button type="button" data-pos="br" aria-pressed="true" data-i18n="posBR">오른쪽 아래</button>
+            </div>
+          </div>
+          <div class="field">
+            <span class="lab"><span data-i18n="wmColor">글자 색상</span></span>
+            <div class="fitseg" role="group" aria-label="Watermark color">
+              <button type="button" id="wmWhite" aria-pressed="true" data-i18n="white">흰색</button>
+              <button type="button" id="wmBlack" aria-pressed="false" data-i18n="black">검정</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel step" aria-labelledby="s5">
+        <h2 id="s5"><span class="num"><b>5</b></span><span data-i18n="step5">출력 형식</span></h2>
+        <div class="row">
+          <select id="format" aria-label="Output format">
+            <option value="image/jpeg">JPG</option>
+            <option value="image/webp">WebP</option>
+            <option value="image/png">PNG</option>
+          </select>
+        </div>
+        <div class="field" id="qualityField">
+          <label for="quality"><span data-i18n="quality">품질</span><span class="val" id="qualityVal">90%</span></label>
+          <input type="range" id="quality" min="70" max="100" step="1" value="90">
+        </div>
+        <p class="dim-note" data-i18n="formatNote">사진·목업은 JPG, 글자가 많은 이미지는 PNG가 선명해요.</p>
+      </section>
+    </div>
+
+    <!-- 미리보기 -->
+    <section class="panel" aria-labelledby="pvTitle">
+      <div class="preview-head">
+        <div>
+          <h2 id="pvTitle" data-i18n="preview">미리보기</h2>
+          <span class="count" id="countLabel"></span>
+        </div>
+        <div class="head-actions">
+          <button type="button" class="btn ghost" id="clearBtn" hidden data-i18n="clearAll">모두 지우기</button>
+        </div>
+      </div>
+
+      <div class="empty" id="empty">
+        <p class="big" data-i18n="emptyBig">아직 이미지가 없어요</p>
+        <p data-i18n="emptySub">왼쪽에서 이미지를 불러오면 선택한 규격으로 변환된 모습이 여기에 바로 보여요. 파일이 없어도 샘플로 먼저 체험할 수 있습니다.</p>
+        <button type="button" class="btn" id="sampleBtn" data-i18n="sample">샘플 이미지 3장으로 체험하기</button>
+      </div>
+
+      <div class="grid" id="grid"></div>
+
+      <div class="zipbar" id="zipbar">
+        <button type="button" class="btn primary" id="zipBtn" data-i18n="zipAll">ZIP으로 한 번에 다운로드</button>
+      </div>
+
+      <!-- 업무 템플릿 4종 상품 배너 (Etsy PangyoPaperCo) -->
+      <div class="promo">
+        <h3 data-i18n="promoTitle">업무를 가볍게 만드는 템플릿 4종</h3>
+        <p class="promo-sub" data-i18n="promoSub">PangyoPaperCo의 Etsy 스토어에서 바로 내려받아 쓰는 업무 템플릿이에요.</p>
+        <div class="promo-grid">
+          <a class="pcard" data-product="0" href="https://www.etsy.com/listing/4641448438/work-automation-excel-template-task" target="_blank" rel="noopener">
+            <span class="picon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9.3h18M3 14.7h18M9 4v16M15 4v16"/></svg></span>
+            <span>
+              <span class="pname" data-i18n="p1name">업무 자동화 엑셀</span>
+              <span class="pdesc" data-i18n="p1desc">반복 업무와 할 일을 한 시트에서 관리하는 자동화 템플릿</span>
+              <span class="pmeta"><span class="pprice">USD 9.90</span><span class="pgo" data-i18n="pGo">Etsy에서 보기 →</span></span>
+            </span>
+          </a>
+          <a class="pcard" data-product="1" href="https://www.etsy.com/listing/4641460783" target="_blank" rel="noopener">
+            <span class="picon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h8L19 7.5v14H6z"/><path d="M14 2.5v5h5M9 12h6M9 15.5h6"/></svg></span>
+            <span>
+              <span class="pname" data-i18n="p2name">회의록·보고서 양식</span>
+              <span class="pdesc" data-i18n="p2desc">회의 내용부터 보고서까지 바로 쓰는 문서 양식 모음</span>
+              <span class="pmeta"><span class="pprice">USD 12.99</span><span class="pgo" data-i18n="pGo">Etsy에서 보기 →</span></span>
+            </span>
+          </a>
+          <a class="pcard" data-product="2" href="https://www.etsy.com/listing/4641461473" target="_blank" rel="noopener">
+            <span class="picon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5.3" height="16" rx="1.5"/><rect x="9.35" y="4" width="5.3" height="10" rx="1.5"/><rect x="15.7" y="4" width="5.3" height="13" rx="1.5"/></svg></span>
+            <span>
+              <span class="pname" data-i18n="p3name">프로젝트 관리 시트</span>
+              <span class="pdesc" data-i18n="p3desc">일정·담당·진행률을 한눈에 보는 프로젝트 보드</span>
+              <span class="pmeta"><span class="pprice">USD 12.99</span><span class="pgo" data-i18n="pGo">Etsy에서 보기 →</span></span>
+            </span>
+          </a>
+          <a class="pcard" data-product="3" href="https://www.etsy.com/listing/4641450458" target="_blank" rel="noopener">
+            <span class="picon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5h13.5v17H5z"/><path d="M5 3.5v17M9 8h6M9 11.5h6"/></svg></span>
+            <span>
+              <span class="pname" data-i18n="p4name">직장인 업무 다이어리</span>
+              <span class="pdesc" data-i18n="p4desc">하루 업무와 회고를 정리하는 직장인 전용 다이어리</span>
+              <span class="pmeta"><span class="pprice">USD 7.90</span><span class="pgo" data-i18n="pGo">Etsy에서 보기 →</span></span>
+            </span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 규격 안내 -->
+  <section class="guide" aria-labelledby="guideTitle">
+    <h2 id="guideTitle" data-i18n="guideTitle">플랫폼별 권장 규격</h2>
+    <p class="sub" data-i18n="guideSub">각 플랫폼이 가장 선명하게 보여주는 대표 썸네일 크기예요. 원본이 이보다 작으면 확대되어 흐려질 수 있으니, 원본은 크게 준비하세요.</p>
+    <div class="guide-grid" id="guideGrid"></div>
+  </section>
+
+  <section class="faq" aria-label="FAQ">
+    <details>
+      <summary data-i18n="faq1q">이미지가 서버로 전송되나요?</summary>
+      <p data-i18n="faq1a">아니요. 변환은 전부 이 브라우저 안에서 Canvas로 처리됩니다. 파일을 선택해도 어디로도 업로드되지 않으며, 페이지를 닫으면 사라져요.</p>
+    </details>
+    <details>
+      <summary data-i18n="faq2q">꽉 채우기와 전부 보이기, 뭘 골라야 하나요?</summary>
+      <p data-i18n="faq2a">목업처럼 화면을 가득 채우는 이미지는 꽉 채우기(크롭)가 보기 좋고, 상품 전체가 잘리면 안 되는 이미지는 전부 보이기(여백)를 고르세요. 여백 모드에서는 배경 색상과 여백 크기를 조절할 수 있어요.</p>
+    </details>
+    <details>
+      <summary data-i18n="faq3q">워터마크는 왜 넣나요?</summary>
+      <p data-i18n="faq3a">미리보기 이미지 도용을 줄이는 데 도움이 됩니다. 다만 구매자에게 보여주는 대표 이미지에는 너무 진한 워터마크가 오히려 클릭을 줄일 수 있으니 투명도를 낮게 두는 걸 권해요.</p>
+    </details>
+    <details>
+      <summary data-i18n="faq4q">몇 장까지 한 번에 변환할 수 있나요?</summary>
+      <p data-i18n="faq4a">최대 10장까지 한 번에 불러올 수 있어요. 변환 결과는 개별 다운로드하거나 ZIP 파일 하나로 한 번에 받을 수 있습니다.</p>
+    </details>
+  </section>
+
+  <footer>
+    <p data-i18n="footer">SellerResize · 브라우저 안에서만 동작하는 무료 셀러 도구</p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ───────── i18n ───────── */
+var I18N = {
+  ko:{
+    badge:"100% 브라우저 처리 — 이미지는 기기 밖으로 나가지 않아요",
+    h1a:"썸네일 규격,",h1b:"한 번에 맞추세요",
+    heroSub:"Etsy·크몽·스마트스토어·핀터레스트에 올릴 이미지를 최대 10장까지 한꺼번에 변환합니다. 업로드 없이 브라우저 안에서 바로 처리되고, ZIP으로 한 번에 내려받을 수 있어요.",
+    step1:"이미지 불러오기",step2:"플랫폼 규격",step3:"맞추는 방식",step4:"워터마크",step5:"출력 형식",
+    dropBig:"여기에 이미지를 끌어다 놓으세요",dropSmall:"PNG · JPG · WebP, 최대 10장",pick:"파일 선택",
+    width:"가로 (px)",height:"세로 (px)",
+    cover:"꽉 채우기 (크롭)",coverSub:"여백 없이 중앙 기준으로 잘라요",
+    contain:"전부 보이기 (여백)",containSub:"잘리지 않게 배경으로 채워요",
+    bgColor:"배경 색상",transparentNote:"투명 배경은 PNG·WebP에서만 유지돼요. JPG는 흰색으로 채워집니다.",
+    padding:"여백 크기",
+    wmUse:"텍스트 워터마크 넣기",wmText:"문구",wmPlaceholder:"예: © PangyoPaperCo",
+    wmOpacity:"투명도",wmSize:"글자 크기",wmPos:"위치",wmColor:"글자 색상",white:"흰색",black:"검정",
+    posTL:"왼쪽 위",posTC:"위 가운데",posTR:"오른쪽 위",posC:"가운데",posBL:"왼쪽 아래",posBR:"오른쪽 아래",
+    quality:"품질",formatNote:"사진·목업은 JPG, 글자가 많은 이미지는 PNG가 선명해요.",
+    preview:"미리보기",clearAll:"모두 지우기",
+    emptyBig:"아직 이미지가 없어요",
+    emptySub:"왼쪽에서 이미지를 불러오면 선택한 규격으로 변환된 모습이 여기에 바로 보여요. 파일이 없어도 샘플로 먼저 체험할 수 있습니다.",
+    sample:"샘플 이미지 3장으로 체험하기",zipAll:"ZIP으로 한 번에 다운로드",
+    promoTitle:"업무를 가볍게 만드는 템플릿 4종",
+    promoSub:"PangyoPaperCo의 Etsy 스토어에서 바로 내려받아 쓰는 업무 템플릿이에요.",
+    p1name:"업무 자동화 엑셀",p1desc:"반복 업무와 할 일을 한 시트에서 관리하는 자동화 템플릿",
+    p2name:"회의록·보고서 양식",p2desc:"회의 내용부터 보고서까지 바로 쓰는 문서 양식 모음",
+    p3name:"프로젝트 관리 시트",p3desc:"일정·담당·진행률을 한눈에 보는 프로젝트 보드",
+    p4name:"직장인 업무 다이어리",p4desc:"하루 업무와 회고를 정리하는 직장인 전용 다이어리",
+    pGo:"Etsy에서 보기 →",
+    guideTitle:"플랫폼별 권장 규격",
+    guideSub:"각 플랫폼이 가장 선명하게 보여주는 대표 썸네일 크기예요. 원본이 이보다 작으면 확대되어 흐려질 수 있으니, 원본은 크게 준비하세요.",
+    faq1q:"이미지가 서버로 전송되나요?",
+    faq1a:"아니요. 변환은 전부 이 브라우저 안에서 Canvas로 처리됩니다. 파일을 선택해도 어디로도 업로드되지 않으며, 페이지를 닫으면 사라져요.",
+    faq2q:"꽉 채우기와 전부 보이기, 뭘 골라야 하나요?",
+    faq2a:"목업처럼 화면을 가득 채우는 이미지는 꽉 채우기(크롭)가 보기 좋고, 상품 전체가 잘리면 안 되는 이미지는 전부 보이기(여백)를 고르세요. 여백 모드에서는 배경 색상과 여백 크기를 조절할 수 있어요.",
+    faq3q:"워터마크는 왜 넣나요?",
+    faq3a:"미리보기 이미지 도용을 줄이는 데 도움이 됩니다. 다만 구매자에게 보여주는 대표 이미지에는 너무 진한 워터마크가 오히려 클릭을 줄일 수 있으니 투명도를 낮게 두는 걸 권해요.",
+    faq4q:"몇 장까지 한 번에 변환할 수 있나요?",
+    faq4a:"최대 10장까지 한 번에 불러올 수 있어요. 변환 결과는 개별 다운로드하거나 ZIP 파일 하나로 한 번에 받을 수 있습니다.",
+    footer:"SellerResize · 브라우저 안에서만 동작하는 무료 셀러 도구",
+    count:function(n,max){return n+" / "+max+"장";},
+    original:"원본",result:"변환",download:"다운로드",remove:"삭제",processing:"변환 중…",
+    presetEtsy:"Etsy 썸네일",presetKmong:"크몽 썸네일",presetSmart:"스마트스토어",presetPin:"핀터레스트 핀",presetCustom:"직접 입력",
+    guideEtsy:"Etsy 상품 대표 이미지 권장 크기예요. 검색 결과에서 4:3 비율로 잘려 보이므로 중요한 내용은 가운데에 두세요.",
+    guideKmong:"크몽 서비스 썸네일 크기예요. 목록에서 작게 보이니 글자는 크고 짧게 넣는 게 좋아요.",
+    guideSmart:"네이버 스마트스토어 대표 이미지 정사각 규격이에요. 상품이 가운데 오도록 여백 모드와 잘 어울립니다.",
+    guidePin:"핀터레스트 세로 핀 권장 비율(2:3)이에요. 세로로 길수록 피드에서 눈에 잘 띕니다.",
+    warnMax:function(max){return "최대 "+max+"장까지만 불러올 수 있어요. 초과한 파일은 제외했습니다.";},
+    warnType:"PNG·JPG·WebP 이미지만 불러올 수 있어요. 제외된 파일이 있습니다.",
+    warnBig:"25MB를 넘는 파일은 제외했습니다.",
+    warnZipFail:"ZIP을 만들지 못했어요. 개별 다운로드 버튼을 이용해 주세요.",
+    zipping:"ZIP 만드는 중…",
+    sampleNames:["샘플-플래너.png","샘플-머그컵.png","샘플-포스터.png"]
+  },
+  en:{
+    badge:"100% browser-based — your images never leave this device",
+    h1a:"Every thumbnail size,",h1b:"done in one batch",
+    heroSub:"Resize up to 10 product images at once for Etsy, Kmong, SmartStore, and Pinterest. Everything runs in your browser — no uploads — and downloads as a single ZIP.",
+    step1:"Add images",step2:"Platform size",step3:"Fit mode",step4:"Watermark",step5:"Output format",
+    dropBig:"Drag & drop images here",dropSmall:"PNG · JPG · WebP, up to 10 images",pick:"Choose files",
+    width:"Width (px)",height:"Height (px)",
+    cover:"Fill & crop (Cover)",coverSub:"Fills the frame, center-cropped",
+    contain:"Fit whole image (Contain)",containSub:"Nothing cropped, padded with background",
+    bgColor:"Background color",transparentNote:"Transparent background works with PNG/WebP only. JPG is filled with white.",
+    padding:"Padding",
+    wmUse:"Add a text watermark",wmText:"Text",wmPlaceholder:"e.g. © MyShopName",
+    wmOpacity:"Opacity",wmSize:"Text size",wmPos:"Position",wmColor:"Text color",white:"White",black:"Black",
+    posTL:"Top left",posTC:"Top center",posTR:"Top right",posC:"Center",posBL:"Bottom left",posBR:"Bottom right",
+    quality:"Quality",formatNote:"JPG suits photos and mockups; PNG keeps text-heavy images crisp.",
+    preview:"Preview",clearAll:"Clear all",
+    emptyBig:"No images yet",
+    emptySub:"Add images on the left and the resized result appears here instantly. No files handy? Try the samples first.",
+    sample:"Try with 3 sample images",zipAll:"Download all as ZIP",
+    promoTitle:"4 templates that lighten your workday",
+    promoSub:"Ready-to-download work templates from the PangyoPaperCo Etsy shop.",
+    p1name:"Work Automation Excel Template",p1desc:"Manage recurring tasks and to-dos in one automated sheet",
+    p2name:"Meeting Minutes & Report Templates",p2desc:"Ready-to-use document formats, from meeting notes to reports",
+    p3name:"Project Management Sheet",p3desc:"Schedules, owners, and progress at a glance on one board",
+    p4name:"Work Diary for Professionals",p4desc:"A daily diary for planning work and reflecting on the day",
+    pGo:"View on Etsy →",
+    guideTitle:"Recommended sizes by platform",
+    guideSub:"The representative thumbnail size each platform displays most sharply. If your source is smaller it will be upscaled and may look soft, so start with large originals.",
+    faq1q:"Are my images uploaded to a server?",
+    faq1a:"No. All resizing happens with Canvas inside this browser. Files are never uploaded anywhere and disappear when you close the page.",
+    faq2q:"Cover or Contain — which should I pick?",
+    faq2a:"Use Cover for mockups that should fill the frame edge to edge. Use Contain when the whole product must stay visible; you can adjust the background color and padding in that mode.",
+    faq3q:"Why add a watermark?",
+    faq3a:"It discourages reuse of your preview images. Keep the opacity low on your main listing image, though — a heavy watermark can reduce clicks.",
+    faq4q:"How many images can I resize at once?",
+    faq4a:"Up to 10 images per batch. Download them individually or all together as one ZIP file.",
+    footer:"SellerResize · a free seller tool that runs entirely in your browser",
+    count:function(n,max){return n+" / "+max+" images";},
+    original:"Original",result:"Resized",download:"Download",remove:"Remove",processing:"Resizing…",
+    presetEtsy:"Etsy listing",presetKmong:"Kmong thumbnail",presetSmart:"SmartStore",presetPin:"Pinterest pin",presetCustom:"Custom size",
+    guideEtsy:"Etsy's recommended main listing image size. Search results crop to 4:3, so keep key content centered.",
+    guideKmong:"Kmong service thumbnail size. It shows small in lists, so keep any text large and short.",
+    guideSmart:"Naver SmartStore's square main-image size. Pairs well with Contain mode to center your product.",
+    guidePin:"Pinterest's recommended vertical pin ratio (2:3). Taller pins stand out more in the feed.",
+    warnMax:function(max){return "You can load up to "+max+" images. Extra files were skipped.";},
+    warnType:"Only PNG, JPG, and WebP images are supported. Some files were skipped.",
+    warnBig:"Files over 25MB were skipped.",
+    warnZipFail:"Couldn't create the ZIP. Please use the individual download buttons.",
+    zipping:"Building ZIP…",
+    sampleNames:["sample-planner.png","sample-mug.png","sample-poster.png"]
+  }
+};
+var lang = "ko";
+function t(k){ return I18N[lang][k]; }
+
+/* ───────── 상태 ───────── */
+var MAX = 10, MAX_BYTES = 25*1024*1024;
+var PRESETS = [
+  {id:"etsy",   w:2000, h:1500, nameKey:"presetEtsy",  guideKey:"guideEtsy"},
+  {id:"kmong",  w:652,  h:488,  nameKey:"presetKmong", guideKey:"guideKmong"},
+  {id:"smart",  w:1000, h:1000, nameKey:"presetSmart", guideKey:"guideSmart"},
+  {id:"pin",    w:1000, h:1500, nameKey:"presetPin",   guideKey:"guidePin"},
+  {id:"custom", w:1200, h:900,  nameKey:"presetCustom",guideKey:null}
+];
+var state = {
+  items:[], preset:"etsy", fit:"cover", bg:"#ffffff",
+  wmPos:"br", wmColor:"#ffffff", wmOn:false, seq:0
+};
+var $ = function(id){ return document.getElementById(id); };
+
+function targetSize(){
+  if(state.preset==="custom"){
+    var w = Math.min(6000, Math.max(16, parseInt($("customW").value,10)||1200));
+    var h = Math.min(6000, Math.max(16, parseInt($("customH").value,10)||900));
+    return {w:w,h:h};
+  }
+  for(var i=0;i<PRESETS.length;i++) if(PRESETS[i].id===state.preset) return {w:PRESETS[i].w,h:PRESETS[i].h};
+  return {w:2000,h:1500};
+}
+function fmtBytes(n){
+  if(n<1024) return n+" B";
+  if(n<1024*1024) return (n/1024).toFixed(0)+" KB";
+  return (n/1024/1024).toFixed(2)+" MB";
+}
+function extFor(mime){ return mime==="image/png"?"png":mime==="image/webp"?"webp":"jpg"; }
+function outName(item){
+  var base = item.name.replace(/\.[^.]+$/,"").replace(/[\\/:*?"<>|]+/g,"-").trim() || "image";
+  var s = targetSize();
+  return base+"_"+state.preset+"_"+s.w+"x"+s.h+"."+extFor($("format").value);
+}
+
+/* ───────── 프리셋 / 안내 렌더 ───────── */
+function renderPresets(){
+  var box = $("presets"); box.innerHTML = "";
+  PRESETS.forEach(function(p){
+    var b = document.createElement("button");
+    b.type="button"; b.className="preset";
+    b.setAttribute("aria-pressed", state.preset===p.id ? "true":"false");
+    var s = p.id==="custom"
+      ? {w:Math.min(6000,Math.max(16,parseInt($("customW").value,10)||1200)),
+         h:Math.min(6000,Math.max(16,parseInt($("customH").value,10)||900))}
+      : p;
+    var scale = Math.min(44/s.w, 32/s.h);
+    var rw = Math.max(10, Math.round(s.w*scale)), rh = Math.max(8, Math.round(s.h*scale));
+    b.innerHTML = '<span class="ratio"><i style="width:'+rw+'px;height:'+rh+'px"></i></span>'+
+      '<span class="name"></span><span class="dim">'+s.w+" × "+s.h+"</span>";
+    b.querySelector(".name").textContent = t(p.nameKey);
+    b.addEventListener("click", function(){
+      state.preset = p.id;
+      $("customDims").classList.toggle("show", p.id==="custom");
+      renderPresets(); scheduleRender();
+    });
+    box.appendChild(b);
+  });
+}
+function renderGuide(){
+  var box = $("guideGrid"); box.innerHTML = "";
+  PRESETS.filter(function(p){return p.guideKey;}).forEach(function(p){
+    var d = document.createElement("div"); d.className="gcard";
+    d.innerHTML = '<h3></h3><span class="gdim">'+p.w+" × "+p.h+'</span><p></p>';
+    d.querySelector("h3").textContent = t(p.nameKey);
+    d.querySelector("p").textContent = t(p.guideKey);
+    box.appendChild(d);
+  });
+}
+
+/* ───────── 언어 ───────── */
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(function(el){
+    var v = t(el.getAttribute("data-i18n"));
+    if(typeof v==="string") el.textContent = v;
+  });
+  document.querySelectorAll("[data-i18n-ph]").forEach(function(el){
+    el.placeholder = t(el.getAttribute("data-i18n-ph"));
+  });
+  $("langKo").setAttribute("aria-pressed", lang==="ko"?"true":"false");
+  $("langEn").setAttribute("aria-pressed", lang==="en"?"true":"false");
+  renderPresets(); renderGuide(); renderCards();
+}
+$("langKo").addEventListener("click", function(){ lang="ko"; applyLang(); });
+$("langEn").addEventListener("click", function(){ lang="en"; applyLang(); });
+
+
+/* ───────── 알림 ───────── */
+var noticeTimer = null;
+function showNotice(msg){
+  var n = $("notice"); n.textContent = msg; n.classList.add("show");
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(function(){ n.classList.remove("show"); }, 6000);
+}
+
+/* ───────── 이미지 불러오기 ───────── */
+function loadBitmap(file){
+  if(window.createImageBitmap){
+    return createImageBitmap(file, {imageOrientation:"from-image"}).catch(function(){
+      return createImageBitmap(file);
+    });
+  }
+  return new Promise(function(resolve,reject){
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function(){ resolve(img); };
+    img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error("load")); };
+    img.src = url;
+  });
+}
+function addFiles(fileList){
+  var files = Array.prototype.slice.call(fileList);
+  var accepted = [], skippedType=false, skippedBig=false;
+  files.forEach(function(f){
+    if(["image/png","image/jpeg","image/webp"].indexOf(f.type)===-1){ skippedType=true; return; }
+    if(f.size>MAX_BYTES){ skippedBig=true; return; }
+    accepted.push(f);
+  });
+  var room = MAX - state.items.length;
+  if(accepted.length>room){ accepted = accepted.slice(0, Math.max(0,room)); showNotice(t("warnMax")(MAX)); }
+  else if(skippedType) showNotice(t("warnType"));
+  else if(skippedBig) showNotice(t("warnBig"));
+
+  accepted.forEach(function(f){
+    loadBitmap(f).then(function(bmp){
+      var w = bmp.width||bmp.naturalWidth, h = bmp.height||bmp.naturalHeight;
+      state.items.push({
+        id:++state.seq, name:f.name, size:f.size, bmp:bmp, w:w, h:h,
+        outBlob:null, outUrl:null
+      });
+      renderCards(); scheduleRender();
+    }).catch(function(){ showNotice(t("warnType")); });
+  });
+}
+$("pickBtn").addEventListener("click", function(){ $("fileInput").click(); });
+$("fileInput").addEventListener("change", function(e){
+  addFiles(e.target.files); e.target.value="";
+});
+var drop = $("drop");
+["dragenter","dragover"].forEach(function(ev){
+  drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add("over"); });
+});
+["dragleave","drop"].forEach(function(ev){
+  drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove("over"); });
+});
+drop.addEventListener("drop", function(e){
+  if(e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files);
+});
+document.addEventListener("dragover", function(e){ e.preventDefault(); });
+document.addEventListener("drop", function(e){ e.preventDefault(); });
+
+/* ───────── 샘플 이미지 (캔버스로 새로 그린 오리지널) ───────── */
+function makeSample(kind){
+  var c = document.createElement("canvas");
+  if(kind===0){ c.width=1400; c.height=1050; }
+  if(kind===1){ c.width=1100; c.height=1100; }
+  if(kind===2){ c.width=1000; c.height=1400; }
+  var x = c.getContext("2d"), W=c.width, H=c.height;
+  var grads=[["#dfe6fb","#b9c6f2"],["#fdeeda","#f6cf9f"],["#dff2e9","#a9dcc4"]];
+  var g=x.createLinearGradient(0,0,W,H);
+  g.addColorStop(0,grads[kind][0]); g.addColorStop(1,grads[kind][1]);
+  x.fillStyle=g; x.fillRect(0,0,W,H);
+  x.fillStyle="rgba(255,255,255,.45)";
+  x.beginPath(); x.arc(W*0.85,H*0.16,W*0.16,0,7); x.fill();
+  x.beginPath(); x.arc(W*0.1,H*0.88,W*0.2,0,7); x.fill();
+  if(kind===0){ /* 플래너 목업 */
+    x.save(); x.translate(W/2,H/2); x.rotate(-0.06);
+    x.fillStyle="rgba(30,40,90,.18)"; roundRect(x,-W*0.27,-H*0.34,W*0.56,H*0.72,26); x.fill();
+    x.fillStyle="#ffffff"; roundRect(x,-W*0.29,-H*0.37,W*0.56,H*0.72,26); x.fill();
+    x.fillStyle="#3648c9"; roundRect(x,-W*0.29,-H*0.37,W*0.56,H*0.16,26); x.fill();
+    x.fillRect(-W*0.29,-H*0.27,W*0.56,H*0.06);
+    x.fillStyle="#fff"; x.font="900 "+(H*0.07)+"px sans-serif"; x.textAlign="center";
+    x.fillText("2027 PLANNER",0,-H*0.255);
+    x.fillStyle="#d9dfee";
+    for(var r=0;r<6;r++) for(var col=0;col<4;col++)
+      { roundRect(x,-W*0.24+col*W*0.125,-H*0.15+r*H*0.078,W*0.105,H*0.058,8); x.fill(); }
+    x.restore();
+  } else if(kind===1){ /* 머그컵 */
+    x.fillStyle="rgba(120,70,20,.18)";
+    x.beginPath(); x.ellipse(W/2,H*0.82,W*0.3,H*0.045,0,0,7); x.fill();
+    x.strokeStyle="#a93428"; x.lineWidth=W*0.045;
+    x.beginPath(); x.arc(W*0.72,H*0.52,W*0.14,-1.2,1.2); x.stroke();
+    x.fillStyle="#c94f42"; roundRect(x,W*0.28,H*0.3,W*0.44,H*0.5,36); x.fill();
+    x.fillStyle="#a93428"; roundRect(x,W*0.28,H*0.3,W*0.44,H*0.09,36); x.fill();
+    x.fillStyle="#fbf6e7"; x.beginPath(); x.arc(W*0.5,H*0.56,W*0.11,0,7); x.fill();
+    x.fillStyle="#d9a441"; x.beginPath(); x.arc(W*0.5,H*0.56,W*0.05,0,7); x.fill();
+    x.strokeStyle="rgba(120,90,60,.55)"; x.lineWidth=9; x.lineCap="round";
+    [0.42,0.52,0.62].forEach(function(px){
+      x.beginPath(); x.moveTo(W*px,H*0.22);
+      x.bezierCurveTo(W*(px-0.04),H*0.16,W*(px+0.04),H*0.13,W*px,H*0.07); x.stroke();
+    });
+  } else { /* 포스터 */
+    x.fillStyle="rgba(20,70,50,.2)"; roundRect(x,W*0.19,H*0.1,W*0.66,H*0.8,10); x.fill();
+    x.fillStyle="#ffffff"; roundRect(x,W*0.16,H*0.07,W*0.66,H*0.8,10); x.fill();
+    x.fillStyle="#27436e"; x.beginPath(); x.arc(W*0.49,H*0.34,W*0.17,0,7); x.fill();
+    x.fillStyle="#d9a441"; x.beginPath(); x.arc(W*0.49,H*0.34,W*0.1,0,7); x.fill();
+    x.fillStyle="#1f6f5b";
+    x.beginPath(); x.moveTo(W*0.24,H*0.66); x.lineTo(W*0.42,H*0.44); x.lineTo(W*0.56,H*0.66); x.closePath(); x.fill();
+    x.fillStyle="#2e8a6e";
+    x.beginPath(); x.moveTo(W*0.44,H*0.66); x.lineTo(W*0.62,H*0.48); x.lineTo(W*0.74,H*0.66); x.closePath(); x.fill();
+    x.fillStyle="#2e2114"; x.font="900 "+(W*0.062)+"px sans-serif"; x.textAlign="center";
+    x.fillText("WALL ART",W*0.49,H*0.77);
+    x.fillStyle="#8a97b5"; x.font="500 "+(W*0.036)+"px sans-serif";
+    x.fillText("printable poster",W*0.49,H*0.815);
+  }
+  return new Promise(function(resolve){ c.toBlob(resolve,"image/png"); });
+}
+function roundRect(x,px,py,w,h,r){
+  x.beginPath();
+  x.moveTo(px+r,py); x.arcTo(px+w,py,px+w,py+h,r); x.arcTo(px+w,py+h,px,py+h,r);
+  x.arcTo(px,py+h,px,py,r); x.arcTo(px,py,px+w,py,r); x.closePath();
+}
+$("sampleBtn").addEventListener("click", function(){
+  var names = t("sampleNames");
+  [0,1,2].forEach(function(i){
+    makeSample(i).then(function(blob){
+      if(!blob) return;
+      addFiles([new File([blob], names[i], {type:"image/png"})]);
+    });
+  });
+});
+
+/* ───────── 변환 ───────── */
+function renderItem(item){
+  var s = targetSize(), W=s.w, H=s.h;
+  var canvas = document.createElement("canvas");
+  canvas.width=W; canvas.height=H;
+  var x = canvas.getContext("2d");
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+  var format = $("format").value;
+
+  if(state.fit==="contain"){
+    if(state.bg==="transparent"){
+      if(format==="image/jpeg"){ x.fillStyle="#ffffff"; x.fillRect(0,0,W,H); }
+    } else { x.fillStyle=state.bg; x.fillRect(0,0,W,H); }
+    var pad = parseInt($("padding").value,10)/100;
+    var availW = W*(1-pad*2), availH = H*(1-pad*2);
+    var scale = Math.min(availW/item.w, availH/item.h);
+    var dw=item.w*scale, dh=item.h*scale;
+    x.drawImage(item.bmp,(W-dw)/2,(H-dh)/2,dw,dh);
+  } else {
+    var sc = Math.max(W/item.w, H/item.h);
+    var cw=item.w*sc, ch=item.h*sc;
+    x.drawImage(item.bmp,(W-cw)/2,(H-ch)/2,cw,ch);
+  }
+
+  if(state.wmOn){
+    var text = $("wmText").value.trim();
+    if(text){
+      var fontPx = Math.max(13, Math.round(W*parseFloat($("wmSize").value)/100));
+      x.font = "800 "+fontPx+"px 'Noto Sans KR',sans-serif";
+      x.globalAlpha = parseInt($("wmOpacity").value,10)/100;
+      x.fillStyle = state.wmColor;
+      x.strokeStyle = state.wmColor==="#ffffff" ? "rgba(0,0,0,.55)" : "rgba(255,255,255,.55)";
+      x.lineWidth = Math.max(1, fontPx/14);
+      var margin = Math.round(Math.min(W,H)*0.045);
+      var pos = state.wmPos, tx, ty;
+      x.textBaseline = "alphabetic";
+      if(pos==="tl"||pos==="bl"){ x.textAlign="left"; tx=margin; }
+      else if(pos==="tr"||pos==="br"){ x.textAlign="right"; tx=W-margin; }
+      else { x.textAlign="center"; tx=W/2; }
+      if(pos==="tl"||pos==="tc"||pos==="tr") ty=margin+fontPx*0.85;
+      else if(pos==="center") ty=H/2+fontPx*0.35;
+      else ty=H-margin;
+      x.strokeText(text,tx,ty);
+      x.fillText(text,tx,ty);
+      x.globalAlpha = 1;
+    }
+  }
+
+  var quality = parseInt($("quality").value,10)/100;
+  return new Promise(function(resolve){
+    canvas.toBlob(function(blob){ resolve(blob); }, format, quality);
+  });
+}
+
+var renderTimer=null, renderToken=0;
+function scheduleRender(){
+  clearTimeout(renderTimer);
+  renderTimer = setTimeout(runRender, 220);
+}
+function runRender(){
+  var token = ++renderToken;
+  state.items.forEach(function(item){
+    var card = document.querySelector('[data-card="'+item.id+'"]');
+    if(card) card.classList.add("busy");
+    renderItem(item).then(function(blob){
+      if(token!==renderToken || !blob) return;
+      if(item.outUrl) URL.revokeObjectURL(item.outUrl);
+      item.outBlob = blob;
+      item.outUrl = URL.createObjectURL(blob);
+      updateCard(item);
+    });
+  });
+}
+
+/* ───────── 카드 ───────── */
+function renderCards(){
+  var grid = $("grid"); grid.innerHTML="";
+  $("empty").style.display = state.items.length ? "none" : "";
+  $("clearBtn").hidden = !state.items.length;
+  $("zipbar").classList.toggle("show", state.items.length>0);
+  $("countLabel").textContent = state.items.length ? t("count")(state.items.length,MAX) : "";
+  state.items.forEach(function(item){
+    var card = document.createElement("article");
+    card.className="card"; card.setAttribute("data-card", item.id);
+    card.innerHTML =
+      '<div class="thumb"><img alt=""><span class="spin"></span></div>'+
+      '<div class="meta"><span class="fname"></span><span class="spec"></span>'+
+      '<div class="actions"><button type="button" class="btn primary dl"></button>'+
+      '<button type="button" class="btn remove" aria-label="">✕</button></div></div>';
+    card.querySelector(".spin").textContent = t("processing");
+    card.querySelector(".fname").textContent = item.name;
+    card.querySelector(".dl").textContent = t("download");
+    card.querySelector(".remove").setAttribute("aria-label", t("remove")+" "+item.name);
+    card.querySelector(".dl").addEventListener("click", function(){ downloadItem(item); });
+    card.querySelector(".remove").addEventListener("click", function(){
+      if(item.outUrl) URL.revokeObjectURL(item.outUrl);
+      if(item.bmp && item.bmp.close) item.bmp.close();
+      state.items = state.items.filter(function(i){ return i.id!==item.id; });
+      renderCards();
+    });
+    grid.appendChild(card);
+    updateCard(item);
+  });
+}
+function updateCard(item){
+  var card = document.querySelector('[data-card="'+item.id+'"]');
+  if(!card) return;
+  card.classList.remove("busy");
+  var s = targetSize();
+  var img = card.querySelector("img");
+  if(item.outUrl){ img.src = item.outUrl; img.alt = item.name+" — "+s.w+"×"+s.h; }
+  var spec = card.querySelector(".spec");
+  spec.innerHTML = "";
+  var line1 = document.createElement("span");
+  line1.textContent = t("original")+" "+item.w+"×"+item.h+" · "+fmtBytes(item.size);
+  var br = document.createElement("br");
+  var line2 = document.createElement("span");
+  var b = document.createElement("b");
+  b.textContent = t("result")+" "+s.w+"×"+s.h;
+  line2.appendChild(b);
+  line2.appendChild(document.createTextNode(item.outBlob ? " · "+fmtBytes(item.outBlob.size) : ""));
+  spec.appendChild(line1); spec.appendChild(br); spec.appendChild(line2);
+}
+function downloadBlob(blob, name){
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href=url; a.download=name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+}
+function downloadItem(item){
+  if(item.outBlob) downloadBlob(item.outBlob, outName(item));
+}
+$("clearBtn").addEventListener("click", function(){
+  state.items.forEach(function(item){
+    if(item.outUrl) URL.revokeObjectURL(item.outUrl);
+    if(item.bmp && item.bmp.close) item.bmp.close();
+  });
+  state.items=[]; renderCards();
+});
+$("zipBtn").addEventListener("click", function(){
+  if(!state.items.length) return;
+  if(typeof JSZip==="undefined"){ showNotice(t("warnZipFail")); return; }
+  var btn = $("zipBtn"), original = btn.textContent;
+  btn.disabled=true; btn.textContent=t("zipping");
+  /* 최신 설정으로 다시 렌더한 뒤 묶는다 */
+  Promise.all(state.items.map(function(item){
+    return renderItem(item).then(function(blob){ return {item:item,blob:blob}; });
+  })).then(function(results){
+    var zip = new JSZip(), used={};
+    results.forEach(function(r){
+      if(!r.blob) return;
+      var name = outName(r.item), base=name, n=2;
+      while(used[name]){ name = base.replace(/(\.[^.]+)$/,"-"+n+"$1"); n++; }
+      used[name]=true;
+      zip.file(name, r.blob);
+    });
+    return zip.generateAsync({type:"blob"});
+  }).then(function(blob){
+    var s=targetSize();
+    downloadBlob(blob, "sellerresize_"+state.preset+"_"+s.w+"x"+s.h+".zip");
+  }).catch(function(){ showNotice(t("warnZipFail")); })
+  .then(function(){ btn.disabled=false; btn.textContent=t("zipAll"); });
+});
+
+/* ───────── 설정 이벤트 ───────── */
+function setFit(fit){
+  state.fit=fit;
+  $("fitCover").setAttribute("aria-pressed", fit==="cover"?"true":"false");
+  $("fitContain").setAttribute("aria-pressed", fit==="contain"?"true":"false");
+  $("containOpts").classList.toggle("disabled-zone", fit!=="contain");
+  scheduleRender();
+}
+$("fitCover").addEventListener("click", function(){ setFit("cover"); });
+$("fitContain").addEventListener("click", function(){ setFit("contain"); });
+
+$("swatches").addEventListener("click", function(e){
+  var btn = e.target.closest("button[data-bg]");
+  if(!btn) return;
+  state.bg = btn.getAttribute("data-bg");
+  $("swatches").querySelectorAll("button").forEach(function(b){
+    b.setAttribute("aria-pressed", b===btn?"true":"false");
+  });
+  if(state.bg!=="transparent") $("bgPicker").value = state.bg;
+  scheduleRender();
+});
+$("bgPicker").addEventListener("input", function(e){
+  state.bg = e.target.value;
+  $("swatches").querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed","false"); });
+  scheduleRender();
+});
+$("padding").addEventListener("input", function(e){
+  $("paddingVal").textContent = e.target.value+"%"; scheduleRender();
+});
+$("customW").addEventListener("input", function(){ renderPresets(); scheduleRender(); });
+$("customH").addEventListener("input", function(){ renderPresets(); scheduleRender(); });
+
+$("wmOn").addEventListener("click", function(){
+  state.wmOn = !state.wmOn;
+  $("wmOn").setAttribute("aria-checked", state.wmOn?"true":"false");
+  $("wmOpts").classList.toggle("disabled-zone", !state.wmOn);
+  scheduleRender();
+});
+$("wmText").addEventListener("input", scheduleRender);
+$("wmOpacity").addEventListener("input", function(e){
+  $("wmOpacityVal").textContent=e.target.value+"%"; scheduleRender();
+});
+$("wmSize").addEventListener("input", function(e){
+  $("wmSizeVal").textContent=e.target.value+"%"; scheduleRender();
+});
+$("wmPos").addEventListener("click", function(e){
+  var btn=e.target.closest("button[data-pos]"); if(!btn) return;
+  state.wmPos=btn.getAttribute("data-pos");
+  $("wmPos").querySelectorAll("button").forEach(function(b){
+    b.setAttribute("aria-pressed", b===btn?"true":"false");
+  });
+  scheduleRender();
+});
+function setWmColor(c){
+  state.wmColor=c;
+  $("wmWhite").setAttribute("aria-pressed", c==="#ffffff"?"true":"false");
+  $("wmBlack").setAttribute("aria-pressed", c==="#111111"?"true":"false");
+  scheduleRender();
+}
+$("wmWhite").addEventListener("click", function(){ setWmColor("#ffffff"); });
+$("wmBlack").addEventListener("click", function(){ setWmColor("#111111"); });
+
+$("format").addEventListener("change", function(e){
+  $("qualityField").classList.toggle("disabled-zone", e.target.value==="image/png");
+  scheduleRender();
+});
+$("quality").addEventListener("input", function(e){
+  $("qualityVal").textContent=e.target.value+"%"; scheduleRender();
+});
+
+/* ───────── 시작 ───────── */
+applyLang();
+</script>
+<script>
+/* Muse shopping: opens a product's details in the Muse app showing this page.
+   Keep this file unchanged; /opt/muse/assets/artifacts/references/product-cards.md
+   describes its API. Where no Muse app can open the details (a plain browser,
+   a shared copy), product links open the merchant page. */
+(function () {
+  "use strict";
+  if (window.museShopping) return;
+
+  var MAX_PRODUCT_JSON_LENGTH = 16384;
+  var webHostOpensProducts = false;
+  var boundProducts = new WeakMap();
+
+  // The web app announces what it handles once the page loads, so a page in
+  // any other frame never posts a request nobody will answer.
+  if (window.parent !== window) {
+    window.addEventListener("message", function (event) {
+      if (event.source !== window.parent) return;
+      var data = event.data;
+      if (!data || data.type !== "hatch:space:capabilities" || data.version !== 1) return;
+      webHostOpensProducts =
+        Array.isArray(data.capabilities) && data.capabilities.indexOf("open_product") !== -1;
+    });
+  }
+
+  function iosHandler() {
+    var webkit = window.webkit;
+    return (webkit && webkit.messageHandlers && webkit.messageHandlers.hatchSpacesShoppingKit) || null;
+  }
+
+  function androidBridge() {
+    var bridge = window._fwaSpacesShoppingKit;
+    return bridge && typeof bridge.openProduct === "function" ? bridge : null;
+  }
+
+  function canOpenProduct() {
+    return iosHandler() !== null || androidBridge() !== null || webHostOpensProducts;
+  }
+
+  function productJson(product) {
+    if (!product || typeof product !== "object") return null;
+    if (typeof product.name !== "string" || typeof product.url !== "string") return null;
+    if (!/^https?:\/\//i.test(product.url)) return null;
+    // Clients decode the record as a widget card, which needs absolute links.
+    if (product.image_url != null && product.image_url !== "" &&
+        !(typeof product.image_url === "string" && /^https?:\/\//i.test(product.image_url))) {
+      return null;
+    }
+    var json = JSON.stringify(product);
+    return json.length <= MAX_PRODUCT_JSON_LENGTH ? json : null;
+  }
+
+  function openProduct(product) {
+    var json = productJson(product);
+    if (json === null) {
+      return Promise.reject(new DOMException("Not a product card", "DataError"));
+    }
+    var handler = iosHandler();
+    if (handler !== null) {
+      return Promise.resolve(
+        handler.postMessage({ action: "open_product", product: JSON.parse(json) })
+      ).then(function () {});
+    }
+    var bridge = androidBridge();
+    if (bridge !== null) {
+      var result;
+      try {
+        result = bridge.openProduct(String(window.__fbAndroidBridgeAuthToken || ""), json);
+      } catch (error) {
+        result = null;
+      }
+      return result === "ok"
+        ? Promise.resolve()
+        : Promise.reject(new DOMException("Muse could not open the product", "AbortError"));
+    }
+    if (webHostOpensProducts) {
+      window.parent.postMessage(
+        { type: "hatch:space:open-product", version: 1, product: JSON.parse(json) },
+        "*"
+      );
+      return Promise.resolve();
+    }
+    return Promise.reject(new DOMException("No Muse app can open products here", "NotSupportedError"));
+  }
+
+  function bindProduct(element, product) {
+    boundProducts.set(element, product);
+  }
+
+  function boundProductFor(target) {
+    for (var node = target; node && node !== document; node = node.parentNode) {
+      if (boundProducts.has(node)) return { element: node, product: boundProducts.get(node) };
+    }
+    return null;
+  }
+
+  document.addEventListener("click", function (event) {
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    var bound = boundProductFor(event.target);
+    if (bound === null || !canOpenProduct()) return;
+    event.preventDefault();
+    openProduct(bound.product).catch(function () {
+      window.open(bound.product.url, "_blank", "noopener");
+    });
+  });
+
+  Object.defineProperty(window, "museShopping", {
+    value: Object.freeze({
+      get canOpenProduct() {
+        return canOpenProduct();
+      },
+      openProduct: openProduct,
+      bindProduct: bindProduct
+    })
+  });
+})();
+</script>
+<script>
+"use strict";
+/* 업무 템플릿 상품 카드: Muse 앱에서는 상품 상세, 그 외에는 Etsy 상품 페이지로 연결 */
+(function(){
+  if(!window.museShopping) return;
+  var products = [
+    {type:"browser",citation_id:"etsy-4641448438",
+     url:"https://www.etsy.com/listing/4641448438/work-automation-excel-template-task",
+     name:"업무 자동화 엑셀",image_url:null,retailer_name:"Etsy",brand:"PangyoPaperCo",
+     price:"USD 9.90",currency:"USD"},
+    {type:"browser",citation_id:"etsy-4641460783",
+     url:"https://www.etsy.com/listing/4641460783",
+     name:"회의록·보고서 양식",image_url:null,retailer_name:"Etsy",brand:"PangyoPaperCo",
+     price:"USD 12.99",currency:"USD"},
+    {type:"browser",citation_id:"etsy-4641461473",
+     url:"https://www.etsy.com/listing/4641461473",
+     name:"프로젝트 관리 시트",image_url:null,retailer_name:"Etsy",brand:"PangyoPaperCo",
+     price:"USD 12.99",currency:"USD"},
+    {type:"browser",citation_id:"etsy-4641450458",
+     url:"https://www.etsy.com/listing/4641450458",
+     name:"직장인 업무 다이어리",image_url:null,retailer_name:"Etsy",brand:"PangyoPaperCo",
+     price:"USD 7.90",currency:"USD"}
+  ];
+  document.querySelectorAll(".pcard[data-product]").forEach(function(el){
+    var p = products[parseInt(el.getAttribute("data-product"),10)];
+    if(p) window.museShopping.bindProduct(el, p);
+  });
+})();
+</script>
+</body>
+</html>
